@@ -15,15 +15,14 @@
                 </div>
                 <div class="hidden md:block">
                     <div class="ml-10 flex items-center space-x-8">
-                        <a href="#" class="text-gray-900 font-medium">Home</a>
-                        <a href="services.jsp" class="text-gray-600 hover:text-gray-900">Services</a>
-                        <a href="feedback.jsp" class="text-gray-600 hover:text-gray-900">Feedback</a>
-                        <a href="contact.jsp" class="text-gray-600 hover:text-gray-900">Contact</a>
+                        <a href="${pageContext.request.contextPath}/public/index.jsp" class="text-gray-900 font-medium">Home</a>
+                        <a href="${pageContext.request.contextPath}/public/services.jsp" class="text-gray-600 hover:text-gray-900">Services</a>
+                        <a href="${pageContext.request.contextPath}/member/feedback.jsp" class="text-gray-600 hover:text-gray-900">Feedback</a>
                         <a href="about.jsp" class="text-gray-600 hover:text-gray-900">About Us</a>
                     </div>
                 </div>
                 <div>
-                    <a href="member/login.jsp" class="inline-flex items-center px-6 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-50">
+                    <a href="${pageContext.request.contextPath}/public/login.jsp" class="inline-flex items-center px-6 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-50">
                         Login
                     </a>
                 </div>

@@ -46,7 +46,7 @@
             </div>
         </section>
         <div class="col-span-2">
-            <img src="../assets/images_public/cleaner" alt="Professional Cleaner" class="w-full h-full object-cover">
+            <img src="${pageContext.request.contextPath}/assets/images/design-bg.jpg" alt="Professional Cleaner" class="w-full h-full object-cover">
         </div>
     </div>
 </main>
