@@ -16,10 +16,10 @@ import java.util.function.Function;
 
 public abstract class DatabaseModel {
 	private static final ConfigModel config = ConfigModel.getInstance();
-	private static final String DATABASE_UR = config.getProperty("DATABASE_URL");
+	private static final String DATABASE_URL = config.getProperty("DATABASE_URL");
 
 	protected static Connection getConnection() throws SQLException {
-		return DriverManager.getConnection(DATABASE_UR);
+		return DriverManager.getConnection(DATABASE_URL);
 	}
 
 //	Execute Insert Query
