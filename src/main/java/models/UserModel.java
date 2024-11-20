@@ -1,0 +1,203 @@
+package models;
+
+import java.sql.*;
+import java.util.*;
+import services.PasswordHasher;
+
+public class UserModel extends DatabaseModel {
+	private int userId;
+	private String username;
+	private String email;
+	private String password;
+	private int statusId;
+	private Timestamp createdAt;
+	private Timestamp updatedAt;
+
+	private List<RoleModel> roles;
+	private StatusModel statusModel;
+	private PasswordHasher passwdHash;
+
+	private static final int SALT_LENGTH = 16;
+	private static final String SECRET_KEY = "your-secret-key";
+
+//	Constructors
+	public UserModel() {
+	}
+
+	public UserModel(int userId, String username, String email, String password, String status) {
+		this.userId = userId;
+		this.username = username;
+		this.email = email;
+		this.statusModel = new StatusModel();
+		this.statusId = statusModel.getByName(status);
+		this.passwdHash = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
+	}
+
+	public int getUserId() {
+		return userId;
+	}
+
+	public void setUserId(int userId) {
+		this.userId = userId;
+	}
+
+	public String getUsername() {
+		return username;
+	}
+
+	public void setUsername(String username) {
+		this.username = username;
+	}
+
+	public String getPassword() {
+		return password;
+	}
+
+	public void setPassword(String password) {
+		this.password = password;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	public void setEmail(String email) {
+		this.email = email;
+	}
+
+	public int getStatusId() {
+		return statusId;
+	}
+
+	public void setStatusId(int status_id) {
+		this.statusId = status_id;
+	}
+
+	public Timestamp getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(Timestamp createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public Timestamp getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public void setUpdatedAt(Timestamp updatedAt) {
+		this.updatedAt = updatedAt;
+	}
+
+	public List<RoleModel> getRoles() {
+		return roles;
+	}
+
+	public void setRoles(List<RoleModel> roles) {
+		this.roles = roles;
+	}
+
+//	Database Operations
+	public boolean create() {
+		try {
+			if (passwdHash == null) {
+				passwdHash = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
+			}
+
+			String passwordHash = passwdHash.hashPassword();
+			if (passwordHash == null) {
+				return false;
+			}
+
+			String storedProceName = "create_user";
+			executeStoredProcedure(storedProceName, username, email, passwordHash, statusId, roles);
+			return true;
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return false;
+	}
+
+	public boolean update() {
+		try {
+			String sql = "UPDATE users SET username=?, email=?, status_id=?, updated_at=NOW() " + "WHERE user_id=?";
+
+			return executeUpdate(sql, username, email, statusId, userId);
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
+
+	public boolean updatePassword(String currentPassword, String newPassword) {
+		try {
+			// Verify current password first
+			if (!verifyPassword(currentPassword)) {
+				return false;
+			}
+
+			// Create new PasswordHasher for the new password
+			PasswordHasher hasher = new PasswordHasher(newPassword, SALT_LENGTH, SECRET_KEY);
+			String hashedPassword = hasher.hashPassword();
+
+			if (hashedPassword == null) {
+				return false;
+			}
+
+			String sql = "UPDATE users SET password = ?, updated_at = NOW() WHERE user_id = ?";
+			return executeUpdate(sql, hashedPassword, userId);
+
+		} catch (Exception e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
+
+	private boolean verifyPassword(String inputPassword) {
+		try {
+			String sql = "SELECT password FROM users WHERE user_id = ?";
+			Map<String, Object> result = queryFirst(sql, userId);
+
+			if (result == null || !result.containsKey("password")) {
+				return false;
+			}
+
+			String storedHash = (String) result.get("password");
+
+			// Create new PasswordHasher for verification
+			PasswordHasher hasher = new PasswordHasher(inputPassword, SALT_LENGTH, SECRET_KEY);
+			return hasher.comparePassword(storedHash, inputPassword);
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
+
+	public void loadRoles() {
+		try {
+			String sql = "SELECT r.* FROM roles r " + "JOIN user_roles_permissions urp ON r.role_id = urp.role_id "
+					+ "WHERE urp.user_id = ?";
+
+			// Assuming you have a method to map ResultSet to RoleModel objects
+			List<Map<String, Object>> results = query(sql, userId);
+			roles = new ArrayList<>();
+
+			for (Map<String, Object> row : results) {
+				RoleModel role = new RoleModel();
+				role.setRoleId((Integer) row.get("role_id"));
+				role.setRoleName((String) row.get("role_name"));
+				role.setDescription((String) row.get("description"));
+				roles.add(role);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+			roles = new ArrayList<>();
+		}
+	}
+
+	public boolean isValid() {
+		return username != null && !username.trim().isEmpty() && email != null
+				&& email.matches("^[A-Za-z0-9+_.-]+@(.+)$") && password != null && !password.trim().isEmpty();
+	}
+}

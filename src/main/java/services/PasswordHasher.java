@@ -34,11 +34,27 @@ public class PasswordHasher {
 		}
 	}
 
-	public boolean comparePassword(String storedHash) {
+	public String hashPassword(String password) {
+		String passwordWithSalt = password + generateSalt();
+
 		try {
-			String hashedPassword = hashPassword();
+			SecretKeySpec keySpec = new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), algorithm);
+			Mac mac = Mac.getInstance(algorithm);
+			mac.init(keySpec);
+			byte[] hashedBytes = mac.doFinal(passwordWithSalt.getBytes(StandardCharsets.UTF_8));
+
+			return Base64.getEncoder().encodeToString(hashedBytes);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
+		}
+	}
+
+	public boolean comparePassword(String oldPassword, String newPassword) {
+		try {
+			String newPasswordHash = hashPassword(newPassword);
 			// Compare the hashes securely
-			return constantTimeCompare(hashedPassword, storedHash);
+			return constantTimeCompare(oldPassword, newPasswordHash);
 		} catch (Exception e) {
 			e.printStackTrace();
 			return false;
