@@ -249,4 +249,93 @@ public class UserModel extends DatabaseModel {
 		return username != null && !username.trim().isEmpty() && email != null
 				&& email.matches("^[A-Za-z0-9+_.-]+@(.+)$") && password != null && !password.trim().isEmpty();
 	}
+	
+	// Public
+	public static UserModel registerUser(String username, String password, String email) {
+		try {
+			boolean emailExists = checkEmailExists(email);
+			if(emailExists) {
+				System.out.println("email is alr there");
+				return null;
+			}
+			
+			// Hash the password
+	        PasswordHasher hasher = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
+	        String hashedPassword = hasher.hashPassword();
+
+	        // Get the 'active' status ID
+	        int activeStatusId = new StatusModel().getByName("active");
+
+	        // Insert the user into the database
+	        String sql = "INSERT INTO users (username, password, email, status_id) VALUES (?, ?, ?, ?)";
+	        System.out.println("sql");
+	        int userId = executeInsert(sql, username, hashedPassword, email, activeStatusId);
+	        System.out.println("hello"+  userId);
+
+	        if (userId > 0) {
+	            // Create and return the UserModel object
+	            UserModel user = new UserModel();
+	            user.setUserId(userId);
+	            user.setUsername(username);
+	            user.setPassword(hashedPassword);
+	            user.setEmail(email);
+	            user.setStatusId(activeStatusId);
+	            return user;
+	        }
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    } catch (ClassNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	    return null;
+	}
+	
+	public static boolean checkEmailExists(String email) {
+		try {
+			System.out.println(email);
+			String sql = "SELECT * FROM users WHERE email = ?";
+			Map<String, Object> result = queryFirst(sql, email);
+
+			if (result != null) {
+				return true;
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		return false;
+	}
+	
+	public static UserModel loginUser(String username, String password) {
+		try {
+			System.out.println(username + " " + password);
+			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
+			int activeStatusId = new StatusModel().getByName("Active");
+			Map<String, Object> result = queryFirst(sql, username, activeStatusId);
+
+			if (result != null) {
+				UserModel user = new UserModel();
+				user.setUserId((Integer) result.get("user_id"));
+				user.setUsername((String) result.get("username"));
+				user.setPassword((String) result.get("password"));
+				user.setEmail((String) result.get("email"));
+				user.setStatusId((Integer) result.get("status_id"));
+
+				PasswordHasher hasher = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
+				if (hasher.comparePassword(user.getPassword(), password)) {
+					user.loadRoles();
+					return user;
+				}
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
+		}
+		return null;
+	}
+
 }
