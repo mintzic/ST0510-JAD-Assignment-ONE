@@ -74,6 +74,8 @@ public class PermissionModel extends DatabaseModel {
 			}
 		} catch (SQLException e) {
 			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
 		return false;
 	}
@@ -84,8 +86,10 @@ public class PermissionModel extends DatabaseModel {
 			return executeUpdate(sql, canCreate, canRead, canUpdate, canDelete, permissionId);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	public boolean delete() {
@@ -97,8 +101,10 @@ public class PermissionModel extends DatabaseModel {
 			return executeDelete(deletePermissionSql, permissionId);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	public static PermissionModel getById(int id) {
@@ -109,6 +115,8 @@ public class PermissionModel extends DatabaseModel {
 				return mapResultToPermission(result);
 			}
 		} catch (SQLException e) {
+			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
 			e.printStackTrace();
 		}
 		return null;
@@ -126,8 +134,10 @@ public class PermissionModel extends DatabaseModel {
 			return permissions;
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return new ArrayList<>();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return new ArrayList<>();
 	}
 
 	// Get users with this permission
@@ -150,8 +160,10 @@ public class PermissionModel extends DatabaseModel {
 			return users;
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return new ArrayList<>();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return new ArrayList<>();
 	}
 
 	// Get roles with this permission
@@ -173,8 +185,10 @@ public class PermissionModel extends DatabaseModel {
 			return roles;
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return new ArrayList<>();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return new ArrayList<>();
 	}
 
 	// Check if user has this permission through any role
@@ -187,8 +201,10 @@ public class PermissionModel extends DatabaseModel {
 			return result != null && ((Long) result.get("count")) > 0;
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	// Helper method to map database result to PermissionModel

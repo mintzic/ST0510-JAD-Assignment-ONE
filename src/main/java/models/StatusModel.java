@@ -37,8 +37,10 @@ public class StatusModel extends DatabaseModel {
 			return status;
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return null;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return null;
 	}
 
 	public boolean deleleById() {
@@ -48,8 +50,10 @@ public class StatusModel extends DatabaseModel {
 			return executeDelete(sql, statusId);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	public boolean deleleByName() {
@@ -59,7 +63,9 @@ public class StatusModel extends DatabaseModel {
 			return executeDelete(sql, statusName);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 }

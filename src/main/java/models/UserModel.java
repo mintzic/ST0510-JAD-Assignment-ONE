@@ -114,6 +114,8 @@ public class UserModel extends DatabaseModel {
 			return true;
 		} catch (SQLException e) {
 			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
 		return false;
 	}
@@ -125,8 +127,10 @@ public class UserModel extends DatabaseModel {
 			return executeUpdate(sql, username, email, statusId, userId);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	public boolean updatePassword(String currentPassword, String newPassword) {
@@ -147,10 +151,12 @@ public class UserModel extends DatabaseModel {
 			String sql = "UPDATE users SET password = ?, updated_at = NOW() WHERE user_id = ?";
 			return executeUpdate(sql, hashedPassword, userId);
 
-		} catch (Exception e) {
+		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	private boolean verifyPassword(String inputPassword) {
@@ -170,8 +176,10 @@ public class UserModel extends DatabaseModel {
 
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	// Authentication
@@ -179,7 +187,7 @@ public class UserModel extends DatabaseModel {
 		try {
 			System.out.println(username + " " + password);
 			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
-			int activeStatusId = new StatusModel().getByName("active");
+			int activeStatusId = new StatusModel().getByName("Active");
 			Map<String, Object> result = queryFirst(sql, username, activeStatusId);
 
 			if (result != null) {
@@ -201,11 +209,13 @@ public class UserModel extends DatabaseModel {
 			}
 		} catch (SQLException e) {
 			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
 		return null;
 	}
 
-	public void loadRoles() throws SQLException {
+	public void loadRoles() throws SQLException, ClassNotFoundException {
 		String sql = "SELECT r.* FROM roles r " + "JOIN user_roles_permissions urp ON r.role_id = urp.role_id "
 				+ "WHERE urp.user_id = ?";
 
@@ -225,13 +235,14 @@ public class UserModel extends DatabaseModel {
 		if (roles == null) {
 			try {
 				loadRoles();
+				return roles.stream().anyMatch(role -> role.getRoleName().equals(roleName));
 			} catch (SQLException e) {
 				e.printStackTrace();
-				return false;
+			} catch (ClassNotFoundException e) {
+				e.printStackTrace();
 			}
 		}
-
-		return roles.stream().anyMatch(role -> role.getRoleName().equals(roleName));
+		return false;
 	}
 
 	public boolean isValid() {
