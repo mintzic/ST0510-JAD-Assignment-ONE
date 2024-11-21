@@ -1,6 +1,9 @@
 package models;
 
 import java.sql.SQLException;
+import java.sql.Types;
+import java.util.HashMap;
+import java.util.Map;
 
 public class StatusModel extends DatabaseModel {
 	private int statusId;
@@ -32,9 +35,22 @@ public class StatusModel extends DatabaseModel {
 
 	public Integer getByName(String statusName) {
 		try {
-			String FuncName = "get_status";
-			int status = executeFunction(FuncName, Integer.class, statusName);
-			return status;
+			String procName = "get_status";
+			System.out.println("Executing get_status Procedure");
+
+			Map<Integer, Integer> outParams = new HashMap<>();
+			outParams.put(2, Types.INTEGER);
+
+			Map<Integer, Object> results = executeStoredProcedureWithOutput(procName, outParams, statusName);
+
+			Object result = results.get(2);
+
+			System.out.println(result);
+			if (result instanceof Number) {
+				return ((Number) result).intValue();
+			}
+
+			return null;
 		} catch (SQLException e) {
 			e.printStackTrace();
 		} catch (ClassNotFoundException e) {

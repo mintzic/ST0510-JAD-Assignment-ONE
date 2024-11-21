@@ -185,31 +185,53 @@ public class UserModel extends DatabaseModel {
 	// Authentication
 	public static UserModel authenticateAdmin(String username, String password) {
 		try {
-			System.out.println(username + " " + password);
+			System.out.println("Authenticating user: " + username);
+
+			StatusModel statusModel = new StatusModel();
+			Integer activeStatusId = statusModel.getByName("active");
+
+			if (activeStatusId == null) {
+				System.err.println("Could not get active status ID");
+				return null;
+			}
+
+			System.out.println("Active status ID: " + activeStatusId);
+
 			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
-			int activeStatusId = new StatusModel().getByName("Active");
 			Map<String, Object> result = queryFirst(sql, username, activeStatusId);
 
 			if (result != null) {
+				System.out.println("Found user: " + result.get("username"));
+
 				UserModel user = new UserModel();
 				user.setUserId((Integer) result.get("user_id"));
 				user.setUsername((String) result.get("username"));
-				user.setPassword((String) result.get("password"));
+				user.setPassword((String) result.get("password")); // This should be the hashed password
 				user.setEmail((String) result.get("email"));
 				user.setStatusId((Integer) result.get("status_id"));
 
 				PasswordHasher hasher = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
 				if (hasher.comparePassword(user.getPassword(), password)) {
+					System.out.println("Password verified");
 					user.loadRoles();
 
 					if (user.hasRole("ADMIN")) {
+						System.out.println("User has admin role");
 						return user;
+					} else {
+						System.out.println("User does not have admin role");
 					}
+				} else {
+					System.out.println("Password verification failed");
 				}
+			} else {
+				System.out.println("No user found with username: " + username);
 			}
 		} catch (SQLException e) {
+			System.err.println("SQL Error in authenticateAdmin: " + e.getMessage());
 			e.printStackTrace();
 		} catch (ClassNotFoundException e) {
+			System.err.println("Class Error in authenticateAdmin: " + e.getMessage());
 			e.printStackTrace();
 		}
 		return null;
