@@ -17,7 +17,6 @@ public class UserModel extends DatabaseModel {
 	private StatusModel statusModel;
 	private PasswordHasher passwdHash;
 
-	private static final int SALT_LENGTH = 16;
 	private static final String SECRET_KEY = "your-secret-key";
 
 //	Constructors
@@ -30,7 +29,7 @@ public class UserModel extends DatabaseModel {
 		this.email = email;
 		this.statusModel = new StatusModel();
 		this.statusId = statusModel.getByName(status);
-		this.passwdHash = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
+		this.passwdHash = new PasswordHasher(SECRET_KEY);
 	}
 
 	public int getUserId() {
@@ -101,10 +100,10 @@ public class UserModel extends DatabaseModel {
 	public boolean create() {
 		try {
 			if (passwdHash == null) {
-				passwdHash = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
+				passwdHash = new PasswordHasher(SECRET_KEY);
 			}
 
-			String passwordHash = passwdHash.hashPassword();
+			String passwordHash = passwdHash.hashPassword(password);
 			if (passwordHash == null) {
 				return false;
 			}
@@ -141,8 +140,8 @@ public class UserModel extends DatabaseModel {
 			}
 
 			// Create new PasswordHasher for the new password
-			PasswordHasher hasher = new PasswordHasher(newPassword, SALT_LENGTH, SECRET_KEY);
-			String hashedPassword = hasher.hashPassword();
+			PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
+			String hashedPassword = hasher.hashPassword(password);
 
 			if (hashedPassword == null) {
 				return false;
@@ -169,10 +168,11 @@ public class UserModel extends DatabaseModel {
 			}
 
 			String storedHash = (String) result.get("password");
+			System.out.println("StoredHash: " + storedHash);
 
 			// Create new PasswordHasher for verification
-			PasswordHasher hasher = new PasswordHasher(inputPassword, SALT_LENGTH, SECRET_KEY);
-			return hasher.comparePassword(storedHash, inputPassword);
+			PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
+			return hasher.comparePassword(inputPassword, storedHash);
 
 		} catch (SQLException e) {
 			e.printStackTrace();
@@ -185,31 +185,53 @@ public class UserModel extends DatabaseModel {
 	// Authentication
 	public static UserModel authenticateAdmin(String username, String password) {
 		try {
-			System.out.println(username + " " + password);
+			System.out.println("Authenticating user: " + username);
+
+			StatusModel statusModel = new StatusModel();
+			Integer activeStatusId = statusModel.getByName("active");
+
+			if (activeStatusId == null) {
+				System.err.println("Could not get active status ID");
+				return null;
+			}
+
+			System.out.println("Active status ID: " + activeStatusId);
+
 			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
-			int activeStatusId = new StatusModel().getByName("Active");
 			Map<String, Object> result = queryFirst(sql, username, activeStatusId);
 
 			if (result != null) {
+				System.out.println("Found user: " + result.get("username"));
+
 				UserModel user = new UserModel();
 				user.setUserId((Integer) result.get("user_id"));
 				user.setUsername((String) result.get("username"));
-				user.setPassword((String) result.get("password"));
+				user.setPassword((String) result.get("password")); // This should be the hashed password
 				user.setEmail((String) result.get("email"));
 				user.setStatusId((Integer) result.get("status_id"));
 
-				PasswordHasher hasher = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
-				if (hasher.comparePassword(user.getPassword(), password)) {
+				PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
+				if (hasher.comparePassword(password, user.getPassword())) {
+					System.out.println("Password verified");
 					user.loadRoles();
 
-					if (user.hasRole("ADMIN")) {
+					if (user.hasRole("Admin")) {
+						System.out.println("User has admin role");
 						return user;
+					} else {
+						System.out.println("User does not have admin role");
 					}
+				} else {
+					System.out.println("Password verification failed");
 				}
+			} else {
+				System.out.println("No user found with username: " + username);
 			}
 		} catch (SQLException e) {
+			System.err.println("SQL Error in authenticateAdmin: " + e.getMessage());
 			e.printStackTrace();
 		} catch (ClassNotFoundException e) {
+			System.err.println("Class Error in authenticateAdmin: " + e.getMessage());
 			e.printStackTrace();
 		}
 		return null;
