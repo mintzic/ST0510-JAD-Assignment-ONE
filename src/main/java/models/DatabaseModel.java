@@ -1,25 +1,14 @@
 package models;
 
-import java.sql.CallableStatement;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
-import java.sql.Types;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
+import java.sql.*;
+import java.util.*;
 
 public abstract class DatabaseModel {
 	private static final ConfigModel config = ConfigModel.getInstance();
-	private static final String DATABASE_UR = config.getProperty("DATABASE_URL");
+	private static final String DATABASE_URL = config.getProperty("DATABASE_URL");
 
 	protected static Connection getConnection() throws SQLException {
-		return DriverManager.getConnection(DATABASE_UR);
+		return DriverManager.getConnection(DATABASE_URL);
 	}
 
 //	Execute Insert Query
@@ -55,36 +44,32 @@ public abstract class DatabaseModel {
 	}
 
 //	Execute select Query and return single result
-	protected static <T> T querySingle(String sql, Function<ResultSet, T> mapper, Object... params)
-			throws SQLException {
-		try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-			setParameters(pstmt, params);
-			ResultSet rs = pstmt.executeQuery();
-
-			if (rs.next()) {
-				return mapper.apply(rs);
-			}
-		}
-
-		return null;
+	protected static Map<String, Object> queryFirst(String sql, Object... params) throws SQLException {
+		List<Map<String, Object>> results = query(sql, params);
+		return results.isEmpty() ? null : results.get(0);
 	}
 
 //	Execute select Query and return multiple results
-	protected static <T> List<T> queryList(String sql, Function<ResultSet, T> mapper, Object... params)
-			throws SQLException {
-		List<T> resutls = new ArrayList<>();
+	protected static List<Map<String, Object>> query(String sql, Object... params) throws SQLException {
+		List<Map<String, Object>> results = new ArrayList<>();
 
 		try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
 			setParameters(pstmt, params);
 			ResultSet rs = pstmt.executeQuery();
+			ResultSetMetaData metaData = rs.getMetaData();
+			int columnCount = metaData.getColumnCount();
 
 			while (rs.next()) {
-				resutls.add(mapper.apply(rs));
+				Map<String, Object> row = new HashMap<>();
+				for (int i = 1; i <= columnCount; i++) {
+					row.put(metaData.getColumnName(i), rs.getObject(i));
+				}
+				results.add(row);
 			}
 		}
 
-		return resutls;
+		return results;
 	}
 
 //	Execute Stored Procedure with IN parameters

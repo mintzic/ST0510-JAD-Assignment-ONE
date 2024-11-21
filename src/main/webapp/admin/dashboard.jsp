@@ -1,59 +1,53 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+	pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <title>Admin Console</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="./assets/css/dashboard.css">
+<title>Admin Console</title>
 </head>
-<body class="bg-gray-100">
-    <!-- Header -->
-    <header class="bg-white shadow fixed w-full top-0 z-10">
-        <div class="flex justify-between items-center py-4 px-8">
-            <!-- Left side - Mobile menu button -->
-            <div class="md:hidden">
-                <button id="menu-toggle" class="text-gray-800 hover:text-gray-600">
-                    <i data-lucide="menu" class="w-6 h-6"></i>
-                </button>
-            </div>
+<body class="bg-gray-100 h-screen overflow-hidden">
+	<!-- Header - Fixed -->
+	<%@ include file="../common/d_header.html"%>
 
-            <!-- Logo/Brand -->
-            <div class="flex items-center space-x-2 px-4">
-                <i data-lucide="layout-dashboard" class="w-8 h-8"></i>
-                <span class="text-2xl font-bold">Console</span>
-            </div>
+	<!-- Main Layout -->
+	<div class="flex main-content">
+		<!-- Sidebar -->
+		<%@ include file="../common/d_sidebar.html"%>
 
-            <!-- Right side - Profile -->
-            <div class="flex items-center space-x-4">
-                <div class="hidden md:flex items-center space-x-2">
-                    <span class="text-gray-700">Akira</span>
-                </div>
-                <div class="relative group">
-                    <button class="flex items-center space-x-2">
-                        <div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                            <i data-lucide="user" class="w-6 h-6 text-gray-600"></i>
-                        </div>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </header>
+		<!-- Main Content - Scrollable -->
+		<div class="flex-1 overflow-auto custom-scrollbar">
+			<div class="p-8 md:p-10">
+				<h1 class="text-2xl font-semibold text-gray-800 mb-6">Welcome
+					to Admin Console</h1>
 
-    <div class="min-h-screen flex pt-16">
-        <!-- Sidebar -->
-        <%@ include file="../common/sidebar.html" %>
+				<!-- Example content to show scrolling -->
+				<div class="space-y-4">
+					<!-- Add your main content here -->
+					<div class="bg-white rounded-lg shadow p-6">
+						<h2 class="text-lg font-semibold mb-4">Section 1</h2>
+						<p>Your content goes here...</p>
+					</div>
 
-        <!-- Main Content -->
-        <div class="flex-1 p-8 md:p-10 mx-auto">
-            <h1 class="text-2xl font-semibold text-gray-800">Welcome to Admin Console</h1>
-            <!-- Add your main content here -->
-        </div>
-    </div>
+					<div class="bg-white rounded-lg shadow p-6">
+						<h2 class="text-lg font-semibold mb-4">Section 2</h2>
+						<p>More content...</p>
+					</div>
 
-    <script>
+					<!-- Add more sections as needed -->
+
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script>
         lucide.createIcons();
 
         // Mobile menu toggle functionality

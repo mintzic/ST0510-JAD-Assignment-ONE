@@ -1,12 +1,11 @@
 package models;
 
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
 public class ConfigModel {
-	private static final String CONFIG_FILE = "../../resources/config.properties";
+	private static final String CONFIG_FILE = "config.properties";
 	private static Properties properties;
 	private static ConfigModel instance;
 
@@ -23,14 +22,18 @@ public class ConfigModel {
 	}
 
 	private void loadProperties() {
-		try (InputStream input = new FileInputStream(CONFIG_FILE)) {
+		// Use ClassLoader to load the resource from the classpath
+		try (InputStream input = Thread.currentThread().getContextClassLoader().getResourceAsStream(CONFIG_FILE)) {
+			if (input == null) {
+				throw new RuntimeException("Cannot find " + CONFIG_FILE + " in classpath");
+			}
 			properties.load(input);
 		} catch (IOException e) {
 			throw new RuntimeException("Error loading configuration file: " + e.getMessage(), e);
 		}
 	}
 
-//	For required properties - will throw exception if not found
+	// For required properties - will throw exception if not found
 	public String getProperty(String key) {
 		String value = properties.getProperty(key);
 		if (value == null) {
@@ -39,7 +42,7 @@ public class ConfigModel {
 		return value;
 	}
 
-//	For optional properties - uses default if not found
+	// For optional properties - uses default if not found
 	public String getProperty(String key, String defaultValue) {
 		return properties.getProperty(key, defaultValue);
 	}
