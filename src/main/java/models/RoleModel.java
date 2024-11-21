@@ -63,6 +63,8 @@ public class RoleModel extends DatabaseModel {
 			}
 		} catch (SQLException e) {
 			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
 		return false;
 	}
@@ -73,8 +75,10 @@ public class RoleModel extends DatabaseModel {
 			return executeUpdate(sql, roleName, description, roleId);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	public boolean delete() {
@@ -88,8 +92,10 @@ public class RoleModel extends DatabaseModel {
 			return executeDelete(deleteRoleSql, roleId);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	public static RoleModel getById(int id) {
@@ -100,6 +106,8 @@ public class RoleModel extends DatabaseModel {
 				return mapResultToRole(result);
 			}
 		} catch (SQLException e) {
+			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
 			e.printStackTrace();
 		}
 		return null;
@@ -113,6 +121,8 @@ public class RoleModel extends DatabaseModel {
 				return mapResultToRole(result);
 			}
 		} catch (SQLException e) {
+			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
 			e.printStackTrace();
 		}
 		return null;
@@ -130,8 +140,10 @@ public class RoleModel extends DatabaseModel {
 			return roles;
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return new ArrayList<>();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return new ArrayList<>();
 	}
 
 	// Load permissions for this role
@@ -153,10 +165,14 @@ public class RoleModel extends DatabaseModel {
 				permission.setCanDelete((Boolean) row.get("delete"));
 				permissions.add(permission);
 			}
+
+			return;
 		} catch (SQLException e) {
 			e.printStackTrace();
-			permissions = new ArrayList<>();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		permissions = new ArrayList<>();
 	}
 
 	// Assign permissions to role
@@ -166,8 +182,10 @@ public class RoleModel extends DatabaseModel {
 			return executeUpdate(sql, userId, roleId, permissionId);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	// Remove permission from role
@@ -178,8 +196,10 @@ public class RoleModel extends DatabaseModel {
 			return executeDelete(sql, userId, roleId, permissionId);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	// Check if role has specific permission

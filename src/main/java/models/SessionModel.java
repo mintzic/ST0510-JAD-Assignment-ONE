@@ -91,6 +91,8 @@ public class SessionModel extends DatabaseModel {
 			}
 		} catch (SQLException e) {
 			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
 		return false;
 	}
@@ -102,8 +104,10 @@ public class SessionModel extends DatabaseModel {
 			return executeUpdate(sql, newStatusId, sessionId);
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	public boolean invalidateSession() {
@@ -120,6 +124,8 @@ public class SessionModel extends DatabaseModel {
 				return mapResultToSession(result);
 			}
 		} catch (SQLException e) {
+			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
 			e.printStackTrace();
 		}
 		return null;
@@ -138,6 +144,8 @@ public class SessionModel extends DatabaseModel {
 			}
 		} catch (SQLException e) {
 			e.printStackTrace();
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
 		return null;
 	}
@@ -154,8 +162,10 @@ public class SessionModel extends DatabaseModel {
 			return false;
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
+		} catch (ClassNotFoundException e) {
+			e.printStackTrace();
 		}
+		return false;
 	}
 
 	private String generateSessionId() {

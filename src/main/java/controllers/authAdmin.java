@@ -12,10 +12,10 @@ import models.SessionModel;
 import java.io.IOException;
 
 @WebServlet("/auth-admin")
-public class authAdmin extends HttpServlet {
+public class AuthAdmin extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
-	public authAdmin() {
+	public AuthAdmin() {
 		super();
 	}
 

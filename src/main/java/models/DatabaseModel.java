@@ -7,12 +7,13 @@ public abstract class DatabaseModel {
 	private static final ConfigModel config = ConfigModel.getInstance();
 	private static final String DATABASE_URL = config.getProperty("DATABASE_URL");
 
-	protected static Connection getConnection() throws SQLException {
+	protected static Connection getConnection() throws SQLException, ClassNotFoundException {
+		Class.forName("com.mysql.cj.jdbc.Driver");
 		return DriverManager.getConnection(DATABASE_URL);
 	}
 
 //	Execute Insert Query
-	protected static int executeInsert(String sql, Object... params) throws SQLException {
+	protected static int executeInsert(String sql, Object... params) throws SQLException, ClassNotFoundException {
 		try (Connection conn = getConnection();
 				PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
@@ -30,7 +31,7 @@ public abstract class DatabaseModel {
 	}
 
 //	Execute Update Query
-	protected static boolean executeUpdate(String sql, Object... params) throws SQLException {
+	protected static boolean executeUpdate(String sql, Object... params) throws SQLException, ClassNotFoundException {
 		try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
 			setParameters(pstmt, params);
@@ -39,18 +40,20 @@ public abstract class DatabaseModel {
 	}
 
 //	Execute Delete Query
-	protected static boolean executeDelete(String sql, Object... params) throws SQLException {
+	protected static boolean executeDelete(String sql, Object... params) throws SQLException, ClassNotFoundException {
 		return executeUpdate(sql, params);
 	}
 
 //	Execute select Query and return single result
-	protected static Map<String, Object> queryFirst(String sql, Object... params) throws SQLException {
+	protected static Map<String, Object> queryFirst(String sql, Object... params)
+			throws SQLException, ClassNotFoundException {
 		List<Map<String, Object>> results = query(sql, params);
 		return results.isEmpty() ? null : results.get(0);
 	}
 
 //	Execute select Query and return multiple results
-	protected static List<Map<String, Object>> query(String sql, Object... params) throws SQLException {
+	protected static List<Map<String, Object>> query(String sql, Object... params)
+			throws SQLException, ClassNotFoundException {
 		List<Map<String, Object>> results = new ArrayList<>();
 
 		try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -73,7 +76,8 @@ public abstract class DatabaseModel {
 	}
 
 //	Execute Stored Procedure with IN parameters
-	protected static void executeStoredProcedure(String procedureName, Object... params) throws SQLException {
+	protected static void executeStoredProcedure(String procedureName, Object... params)
+			throws SQLException, ClassNotFoundException {
 		String sql = buildStoredProcedureCall(procedureName, params.length);
 		try (Connection conn = getConnection(); CallableStatement cstmt = conn.prepareCall(sql)) {
 
@@ -84,7 +88,7 @@ public abstract class DatabaseModel {
 
 //	Execute Stored Procedure with IN and OUT parameters
 	protected static Map<Integer, Object> executeStoredProcedureWithOutput(String procedureName,
-			Map<Integer, Integer> outParams, Object... inParams) throws SQLException {
+			Map<Integer, Integer> outParams, Object... inParams) throws SQLException, ClassNotFoundException {
 		String sql = buildStoredProcedureCall(procedureName, inParams.length + outParams.size());
 		Map<Integer, Object> results = new HashMap<>();
 
@@ -107,7 +111,7 @@ public abstract class DatabaseModel {
 
 //	Execute Database Function
 	protected static <T> T executeFunction(String functionName, Class<T> returnType, Object... params)
-			throws SQLException {
+			throws SQLException, ClassNotFoundException {
 		String sql = buildFunctionCall(functionName, params.length);
 
 		try (Connection conn = getConnection(); CallableStatement cstmt = conn.prepareCall(sql)) {
