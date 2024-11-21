@@ -113,8 +113,10 @@ public abstract class DatabaseModel {
 	protected static <T> T executeFunction(String functionName, Class<T> returnType, Object... params)
 			throws SQLException, ClassNotFoundException {
 		String sql = buildFunctionCall(functionName, params.length);
+		System.out.println("SQL: " + sql);
 
 		try (Connection conn = getConnection(); CallableStatement cstmt = conn.prepareCall(sql)) {
+
 			cstmt.registerOutParameter(1, getSQLType(returnType));
 
 			for (int i = 0; i < params.length; i++) {
@@ -122,7 +124,10 @@ public abstract class DatabaseModel {
 			}
 
 			cstmt.execute();
-			return returnType.cast(cstmt.getObject(2));
+
+			System.out.println(returnType.cast(cstmt.getObject(1)));
+
+			return returnType.cast(cstmt.getObject(1));
 		}
 	}
 
