@@ -17,183 +17,152 @@
 </head>
 <body class="bg-gray-50">
 <%@ include file="../common/navigation_public.jsp" %>
-
-    <%@ include file="../common/header.jsp" %>
-
-    <main class="container mx-auto px-4 py-7">
-        <div class="max-w-4xl mx-auto">
-            <!-- Recent Bookings to Review -->
-            <section class="mb-12">
-                <h2 class="text-2xl font-bold mb-6">Recent Services to Review</h2>
-                <div class="grid grid-cols-1 gap-6">
-                    <% 
-                        // Simulated booking data - replace with actual data from database
-                        String[] services = {"House Cleaning", "Office Cleaning"};
-                        String[] dates = {"Dec 18, 2024", "Dec 11, 2024"};
-                        for(int i = 0; i < services.length; i++) {
-                    %>
-                    <div class="bg-white rounded-lg p-6 shadow-sm">
-                        <div class="flex justify-between items-start mb-4">
-                            <div>
-                                <h3 class="text-xl font-bold"><%=services[i]%></h3>
-                                <p class="text-gray-600">Service Date: <%=dates[i]%></p>
-                            </div>
-                            <button onclick="openFeedbackForm(<%=i%>)" 
+<main class="container mx-auto px-4 py-7">
+    <div class="max-w-4xl mx-auto">
+        <!-- Recent Bookings to Review -->
+        <section class="mb-12">
+            <h2 class="text-2xl font-bold mb-6">Recent Services to Review</h2>
+            <div class="grid grid-cols-1 gap-6">
+                <% 
+                    // TODO: Replace with actual database query
+                    class Service {
+                        public String name;
+                        public String date;
+                        public int id;
+                        
+                        public Service(String name, String date, int id) {
+                            this.name = name;
+                            this.date = date;
+                            this.id = id;
+                        }
+                    }
+                    
+                    Service[] recentServices = {
+                        new Service("House Cleaning", "Dec 18, 2024", 1),
+                        new Service("Office Cleaning", "Dec 11, 2024", 2)
+                    };
+                    
+                    for(Service service : recentServices) {
+                %>
+                <div class="bg-white rounded-lg p-6 shadow-sm">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold"><%=service.name%></h3>
+                            <p class="text-gray-600">Service Date: <%=service.date%></p>
+                        </div>
+                        <form action="feedbackForm.jsp" method="post">
+                            <input type="hidden" name="serviceId" value="<%=service.id%>">
+                            <button type="submit" 
                                     class="px-6 py-2 bg-yellow-400 text-black rounded-full hover:bg-yellow-500 transition-colors">
                                 Leave Feedback
                             </button>
-                        </div>
-                    </div>
-                    <% } %>
-                </div>
-            </section>
-
-            <!-- Past Reviews -->
-            <section>
-                <h2 class="text-2xl font-bold mb-6">Your Past Reviews</h2>
-                <div class="grid grid-cols-1 gap-6">
-                    <div class="bg-white rounded-lg p-6 shadow-sm">
-                        <div class="flex justify-between items-start mb-4">
-                            <div>
-                                <h3 class="text-xl font-bold">House Cleaning</h3>
-                                <p class="text-gray-600">Service Date: Dec 4, 2024</p>
-                            </div>
-                            <div class="flex gap-1">
-                                <% for(int i = 0; i < 5; i++) { %>
-                                <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                </svg>
-                                <% } %>
-                            </div>
-                        </div>
-                        <p class="text-gray-700 mb-4">Great service! The cleaner was very professional and thorough.</p>
-                        <div class="flex gap-4 text-sm text-gray-500">
-                            <span>Cleanliness: 5/5</span>
-                            <span>Punctuality: 5/5</span>
-                            <span>Value: 4/5</span>
-                        </div>
+                        </form>
                     </div>
                 </div>
-            </section>
-        </div>
-    </main>
-
-    <!-- Feedback Form Modal -->
-    <div id="feedbackModal" class="fixed inset-0 bg-black bg-opacity-50 hidden" style="z-index: 1000;">
-        <div class="max-w-2xl mx-auto my-20 p-6 bg-white rounded-lg">
-            <div class="flex justify-between items-start mb-6">
-                <h2 class="text-2xl font-bold">Leave Feedback</h2>
-                <button onclick="closeFeedbackModal()" class="text-gray-500 hover:text-gray-700">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
+                <% } %>
             </div>
+        </section>
 
-            <form id="feedbackForm" onsubmit="submitFeedback(event)" class="space-y-6">
-                <!-- Overall Rating -->
-                <div>
-                    <label class="block text-gray-700 mb-2">Overall Rating</label>
-                    <div class="flex gap-2" id="overallRating">
-                        <% for(int i = 1; i <= 5; i++) { %>
-                        <svg class="rating-star" data-rating="<%=i%>" fill="currentColor" viewBox="0 0 20 20" onclick="setRating(this)">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                        </svg>
-                        <% } %>
-                    </div>
-                </div>
-
-                <!-- Category Ratings -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-gray-700 mb-2">Cleanliness</label>
-                        <select class="w-full p-2 border rounded-lg">
-                            <% for(int i = 1; i <= 5; i++) { %>
-                            <option value="<%=i%>"><%=i%>/5</option>
+        <!-- Your Past Reviews -->
+        <section class="mb-12">
+            <h2 class="text-2xl font-bold mb-6">Your Past Reviews</h2>
+            <div class="grid grid-cols-1 gap-6">
+                <% 
+                    // TODO: Replace with actual database query
+                    class Review {
+                        public String serviceName;
+                        public String date;
+                        public int rating;
+                        public String comment;
+                        public int cleanliness;
+                        public int punctuality;
+                        public int value;
+                        
+                        public Review(String serviceName, String date, int rating, 
+                                    String comment, int cleanliness, int punctuality, int value) {
+                            this.serviceName = serviceName;
+                            this.date = date;
+                            this.rating = rating;
+                            this.comment = comment;
+                            this.cleanliness = cleanliness;
+                            this.punctuality = punctuality;
+                            this.value = value;
+                        }
+                    }
+                    
+                    Review[] userReviews = {
+                        new Review("House Cleaning", "Dec 4, 2024", 5, 
+                                 "Great service! The cleaner was very professional and thorough.", 5, 5, 4)
+                    };
+                    
+                    for(Review review : userReviews) {
+                %>
+                <div class="bg-white rounded-lg p-6 shadow-sm">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold"><%=review.serviceName%></h3>
+                            <p class="text-gray-600">Service Date: <%=review.date%></p>
+                        </div>
+                        <div class="flex gap-1">
+                            <% for(int i = 0; i < review.rating; i++) { %>
+                            <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                            </svg>
                             <% } %>
-                        </select>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-gray-700 mb-2">Punctuality</label>
-                        <select class="w-full p-2 border rounded-lg">
-                            <% for(int i = 1; i <= 5; i++) { %>
-                            <option value="<%=i%>"><%=i%>/5</option>
+                    <p class="text-gray-700 mb-4"><%=review.comment%></p>
+                    <div class="flex gap-4 text-sm text-gray-500">
+                        <span>Cleanliness: <%=review.cleanliness%>/5</span>
+                        <span>Punctuality: <%=review.punctuality%>/5</span>
+                        <span>Value: <%=review.value%>/5</span>
+                    </div>
+                </div>
+                <% } %>
+            </div>
+        </section>
+
+        <!-- Other People's Reviews -->
+        <section>
+            <h2 class="text-2xl font-bold mb-6">Community Reviews</h2>
+            <div class="grid grid-cols-1 gap-6">
+                <% 
+                    // TODO: Replace with actual database query
+                    Review[] communityReviews = {
+                        new Review("Office Cleaning", "Dec 15, 2024", 4, 
+                                 "Very satisfied with the cleaning service. Would recommend!", 4, 5, 4),
+                        new Review("House Cleaning", "Dec 14, 2024", 5, 
+                                 "Excellent attention to detail. The team was very professional.", 5, 5, 5)
+                    };
+                    
+                    for(Review review : communityReviews) {
+                %>
+                <div class="bg-white rounded-lg p-6 shadow-sm">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold"><%=review.serviceName%></h3>
+                            <p class="text-gray-600">Service Date: <%=review.date%></p>
+                        </div>
+                        <div class="flex gap-1">
+                            <% for(int i = 0; i < review.rating; i++) { %>
+                            <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                            </svg>
                             <% } %>
-                        </select>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-gray-700 mb-2">Value</label>
-                        <select class="w-full p-2 border rounded-lg">
-                            <% for(int i = 1; i <= 5; i++) { %>
-                            <option value="<%=i%>"><%=i%>/5</option>
-                            <% } %>
-                        </select>
+                    <p class="text-gray-700 mb-4"><%=review.comment%></p>
+                    <div class="flex gap-4 text-sm text-gray-500">
+                        <span>Cleanliness: <%=review.cleanliness%>/5</span>
+                        <span>Punctuality: <%=review.punctuality%>/5</span>
+                        <span>Value: <%=review.value%>/5</span>
                     </div>
                 </div>
-
-                <!-- Feedback Type -->
-                <div>
-                    <label class="block text-gray-700 mb-2">Feedback Type</label>
-                    <select class="w-full p-2 border rounded-lg">
-                        <option value="compliment">Compliment</option>
-                        <option value="suggestion">Suggestion</option>
-                        <option value="complaint">Complaint</option>
-                    </select>
-                </div>
-
-                <!-- Comments -->
-                <div>
-                    <label class="block text-gray-700 mb-2">Comments</label>
-                    <textarea rows="4" 
-                              class="w-full p-3 border rounded-lg resize-none"
-                              placeholder="Share your experience..."></textarea>
-                </div>
-
-                <!-- Submit Button -->
-                <div class="flex justify-end">
-                    <button type="submit" 
-                            class="px-6 py-2 bg-yellow-400 text-black rounded-full hover:bg-yellow-500 transition-colors">
-                        Submit Feedback
-                    </button>
-                </div>
-            </form>
-        </div>
+                <% } %>
+            </div>
+        </section>
     </div>
+</main>
 
-    <%@ include file="../common/footer.jsp" %>
-
-    <script>
-        // Rating functionality
-        function setRating(star) {
-            const rating = parseInt(star.getAttribute('data-rating'));
-            const stars = document.querySelectorAll('.rating-star');
-            stars.forEach((s, index) => {
-                s.classList.toggle('active', index < rating);
-            });
-        }
-
-        // Modal functionality
-        function openFeedbackForm(serviceId) {
-            document.getElementById('feedbackModal').classList.remove('hidden');
-        }
-
-        function closeFeedbackModal() {
-            document.getElementById('feedbackModal').classList.add('hidden');
-        }
-
-        function submitFeedback(event) {
-            event.preventDefault();
-            // Here you would typically send the feedback data to your server
-            alert('Thank you for your feedback!');
-            closeFeedbackModal();
-        }
-
-        // Close modal when clicking outside
-        document.getElementById('feedbackModal').addEventListener('click', function(event) {
-            if (event.target === this) {
-                closeFeedbackModal();
-            }
-        });
-    </script>
 </body>
 </html>

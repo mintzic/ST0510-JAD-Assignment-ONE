@@ -18,13 +18,26 @@
                         <a href="${pageContext.request.contextPath}/public/index.jsp" class="text-gray-900 font-medium">Home</a>
                         <a href="${pageContext.request.contextPath}/public/services.jsp" class="text-gray-600 hover:text-gray-900">Services</a>
                         <a href="${pageContext.request.contextPath}/member/feedback.jsp" class="text-gray-600 hover:text-gray-900">Feedback</a>
-                        <a href="about.jsp" class="text-gray-600 hover:text-gray-900">About Us</a>
+                        <a href="${pageContext.request.contextPath}/public/aboutMe.jsp" class="text-gray-600 hover:text-gray-900">About Us</a>
                     </div>
                 </div>
                 <div>
+                <%
+                	String username = (String) session.getAttribute("user");
+                	if(username == null){
+                %>                	
                     <a href="${pageContext.request.contextPath}/public/login.jsp" class="inline-flex items-center px-6 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-50">
                         Login
-                    </a>
+                    </a>                
+                <%	
+                	} else {
+                %>
+                	<a href="${pageContext.request.contextPath}/member/profile.jsp" class="inline-flex items-center px-6 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-50">
+                        Login
+                    </a>  
+                <%
+                	}
+                %>
                 </div>
             </div>
         </div>
