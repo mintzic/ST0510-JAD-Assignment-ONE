@@ -174,26 +174,64 @@ public class UserModel extends DatabaseModel {
 		}
 	}
 
-	public void loadRoles() {
+	// Authentication
+	public static UserModel authenticateAdmin(String username, String password) {
 		try {
-			String sql = "SELECT r.* FROM roles r " + "JOIN user_roles_permissions urp ON r.role_id = urp.role_id "
-					+ "WHERE urp.user_id = ?";
+			System.out.println(username + " " + password);
+			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
+			int activeStatusId = new StatusModel().getByName("active");
+			Map<String, Object> result = queryFirst(sql, username, activeStatusId);
 
-			// Assuming you have a method to map ResultSet to RoleModel objects
-			List<Map<String, Object>> results = query(sql, userId);
-			roles = new ArrayList<>();
+			if (result != null) {
+				UserModel user = new UserModel();
+				user.setUserId((Integer) result.get("user_id"));
+				user.setUsername((String) result.get("username"));
+				user.setPassword((String) result.get("password"));
+				user.setEmail((String) result.get("email"));
+				user.setStatusId((Integer) result.get("status_id"));
 
-			for (Map<String, Object> row : results) {
-				RoleModel role = new RoleModel();
-				role.setRoleId((Integer) row.get("role_id"));
-				role.setRoleName((String) row.get("role_name"));
-				role.setDescription((String) row.get("description"));
-				roles.add(role);
+				PasswordHasher hasher = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
+				if (hasher.comparePassword(user.getPassword(), password)) {
+					user.loadRoles();
+
+					if (user.hasRole("ADMIN")) {
+						return user;
+					}
+				}
 			}
 		} catch (SQLException e) {
 			e.printStackTrace();
-			roles = new ArrayList<>();
 		}
+		return null;
+	}
+
+	public void loadRoles() throws SQLException {
+		String sql = "SELECT r.* FROM roles r " + "JOIN user_roles_permissions urp ON r.role_id = urp.role_id "
+				+ "WHERE urp.user_id = ?";
+
+		List<Map<String, Object>> results = query(sql, userId);
+		roles = new ArrayList<>();
+
+		for (Map<String, Object> row : results) {
+			RoleModel role = new RoleModel();
+			role.setRoleId((Integer) row.get("role_id"));
+			role.setRoleName((String) row.get("role_name"));
+			role.setDescription((String) row.get("description"));
+			roles.add(role);
+		}
+	}
+
+	public boolean hasRole(String roleName) {
+		if (roles == null) {
+			try {
+				loadRoles();
+			} catch (SQLException e) {
+				e.printStackTrace();
+				return false;
+			}
+		}
+
+		return roles.stream().anyMatch(role -> role.getRoleName().equals(roleName));
 	}
 
 	public boolean isValid() {
