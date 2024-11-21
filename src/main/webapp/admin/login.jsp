@@ -122,7 +122,7 @@
 
 			<!-- Footer Links -->
 			<div class="text-center text-sm text-gray-600 mt-8">
-				<a href="#" class="font-medium text-blue-600 hover:text-blue-500">Return
+				<a href="../public/index.jsp" class="font-medium text-blue-600 hover:text-blue-500">Return
 					to Website</a> <span class="mx-2">•</span> <a href="#"
 					class="font-medium text-blue-600 hover:text-blue-500">Contact
 					Support</a>
