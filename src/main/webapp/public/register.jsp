@@ -27,7 +27,7 @@
             <div class="w-full max-w-md">
                 <h2 class="text-4xl font-bold mb-8">Registration</h2>
                 
-                <form action="register" method="post" class="space-y-6">
+                <form action="${pageContext.request.contextPath}/AuthUserRegister" method="post" class="space-y-6">
                     <div>
                         <label class="block text-gray-700 mb-2">First name</label>
                         <input type="text" name="firstName" required
@@ -37,6 +37,12 @@
                     <div>
                         <label class="block text-gray-700 mb-2">Last name</label>
                         <input type="text" name="lastName" required
+                               class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition-all">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2">Username</label>
+                        <input type="text" name="userName" required
                                class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition-all">
                     </div>
 
