@@ -14,12 +14,15 @@
 </head>
 <body class="bg-gray-100 h-screen overflow-hidden">
 	<!-- Header - Fixed -->
-	<%@ include file="../common/d_header.html"%>
+	<%@ include file="./components/header.html"%>
 
 	<!-- Main Layout -->
 	<div class="flex main-content">
 		<!-- Sidebar -->
-		<%@ include file="../common/d_sidebar.html"%>
+		<%
+		request.setAttribute("activePage", "dashboard");
+		%>
+		<jsp:include page="./components/sidebar.jsp" />
 
 		<!-- Main Content - Scrollable -->
 		<div class="flex-1 overflow-auto custom-scrollbar">
