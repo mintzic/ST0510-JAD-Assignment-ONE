@@ -12,4 +12,15 @@
   <session-config>
   	<session-timeout>30</session-timeout>
   </session-config>
+  
+  <!-- Servlet Configuration -->
+    <servlet>
+        <servlet-name>AuthAdmin</servlet-name>
+        <servlet-class>controllers.authAdmin</servlet-class>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>AuthAdmin</servlet-name>
+        <url-pattern>/auth-admin</url-pattern>
+    </servlet-mapping>
 </web-app>
