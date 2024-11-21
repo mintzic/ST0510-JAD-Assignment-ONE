@@ -249,22 +249,25 @@ public class UserModel extends DatabaseModel {
 			role.setRoleId((Integer) row.get("role_id"));
 			role.setRoleName((String) row.get("role_name"));
 			role.setDescription((String) row.get("description"));
+
 			roles.add(role);
 		}
 	}
 
 	public boolean hasRole(String roleName) {
+		System.out.println("Total Roles" + roles.size());
 		if (roles == null) {
 			try {
 				loadRoles();
-				return roles.stream().anyMatch(role -> role.getRoleName().equals(roleName));
 			} catch (SQLException e) {
 				e.printStackTrace();
+				return false;
 			} catch (ClassNotFoundException e) {
 				e.printStackTrace();
+				return false;
 			}
 		}
-		return false;
+		return roles.stream().anyMatch(role -> role.getRoleName().equals(roleName));
 	}
 
 	public boolean isValid() {
