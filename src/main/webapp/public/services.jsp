@@ -64,7 +64,7 @@
                     <div class="flex justify-between items-start mb-4">
                         <h3 class="text-2xl font-bold"><%= service.get("name") %></h3>
                         <div class="bg-green-100 px-3 py-1 rounded-full">
-                            <span class="text-green-800">$<%= service.get("rate") %>/hr</span>
+                            <span class="text-green-800">$<%= service.get("rate") %></span>
                         </div>
                     </div>
                     <p class="text-gray-600 mb-4"><%= service.get("description") %></p>

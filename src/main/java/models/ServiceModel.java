@@ -58,14 +58,25 @@ public class ServiceModel extends DatabaseModel {
         }
     }
     
+    public static List<Map<String, Object>> getServicesCategory(){
+    	try {
+    		String sql = "SELECT DISTINCT c.*"+
+    				"FROM category c" +
+    				"JOIN service s ON c.category_id = s.category_id";
+    		return query(sql);
+    		
+    	} catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+    
     public static List<Map<String, Object>> getAllServices() {
         try {
             String sql = "SELECT s.*, c.name as category_name " +
                         "FROM service s " +
-                        "JOIN category c ON s.category_id = c.category_id " +
-                        "WHERE s.status_id = ?";
-            int activeStatusId = new StatusModel().getByName("Active");
-            return query(sql, activeStatusId);
+                        "JOIN category c ON s.category_id = c.category_id ";
+            return query(sql);
         } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
             return new ArrayList<>();
