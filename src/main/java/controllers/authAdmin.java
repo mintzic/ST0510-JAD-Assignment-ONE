@@ -89,9 +89,9 @@ public class AuthAdmin extends HttpServlet {
 
 			// Authenticate user
 			UserModel user = UserModel.authenticateAdmin(username, password);
-			System.out.println(user.getUsername() + " " + user.getPassword());
 
 			if (user != null) {
+				System.out.println(user.getUsername() + " " + user.getPassword());
 				// Create database session
 				SessionModel dbSession = new SessionModel(user.getUserId(), null, "active");
 				if (dbSession.createSession()) {
