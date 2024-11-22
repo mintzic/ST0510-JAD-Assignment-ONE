@@ -3,7 +3,7 @@
 <%
 String activePage = (String) request.getAttribute("activePage");
 if (activePage == null)
-	activePage = "dashboard";
+	activePage = "home";
 
 // Check if submenu should be expanded
 boolean expandUserMenu = activePage.equals("members");
@@ -27,9 +27,8 @@ boolean expandOrderMenu = activePage.equals("pending") || activePage.equals("pro
 		style="scrollbar-width: thin;">
 		<div class="space-y-2">
 			<!-- Dashboard -->
-			<a href="#"
-				onclick="loadContent('${pageContext.request.contextPath}/admin-dashboard/home'); return false;"
-				class="flex items-center space-x-2 py-2.5 px-4 rounded transition duration-200 <%=activePage.equals("dashboard") ? "bg-gray-700" : "hover:bg-gray-700"%>">
+			<a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=home"
+				class="flex items-center space-x-2 py-2.5 px-4 rounded transition duration-200 <%=activePage.equals("home") ? "bg-gray-700" : "hover:bg-gray-700"%>">
 				<i data-lucide="layout-dashboard" class="w-5 h-5"></i> <span>Dashboard</span>
 			</a>
 
@@ -54,8 +53,7 @@ boolean expandOrderMenu = activePage.equals("pending") || activePage.equals("pro
 			</div>
 
 			<!-- Sessions -->
-			<a href="#"
-				onclick="loadContent('${pageContext.request.contextPath}/admin-dashboard/sessions'); return false;"
+			<a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=sessions"
 				class="flex items-center space-x-2 py-2 px-4 rounded transition duration-200 <%=activePage.equals("sessions") ? "bg-gray-700" : "hover:bg-gray-700"%>">
 				<i data-lucide="laptop" class="w-4 h-4"></i> <span>Sessions</span>
 			</a>
@@ -69,7 +67,7 @@ boolean expandOrderMenu = activePage.equals("pending") || activePage.equals("pro
 				onclick="loadContent('${pageContext.request.contextPath}/admin-dashboard/settings'); return false;"
 				class="flex items-center space-x-2 py-2.5 px-4 rounded transition duration-200 <%=activePage.equals("settings") ? "bg-gray-700" : "hover:bg-gray-700"%>">
 				<i data-lucide="settings" class="w-5 h-5"></i> <span>Settings</span>
-			</a> <a href="${pageContext.request.contextPath}/auth-admin/logout"
+			</a> <a href="${pageContext.request.contextPath}/auth-admin?action=logout"
 				class="flex items-center space-x-2 py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-red-500">
 				<i data-lucide="log-out" class="w-5 h-5"></i> <span>Logout</span>
 			</a>

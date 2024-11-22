@@ -6,10 +6,10 @@ import jakarta.servlet.http.*;
 import services.Database;
 import services.PasswordHasher;
 import java.io.IOException;
+import java.sql.*;
 import java.util.*;
-import java.util.UUID;
 
-@WebServlet("/auth-admin/*")
+@WebServlet("/auth-admin")
 public class AuthAdmin extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
@@ -17,13 +17,14 @@ public class AuthAdmin extends HttpServlet {
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 
-		String pathInfo = request.getPathInfo();
-		if ("/logout".equals(pathInfo)) {
+		String action = request.getParameter("action");
+
+		if ("logout".equals(action)) {
 			handleLogout(request, response);
-		} else if ("/ping".equals(pathInfo)) {
+		} else if ("ping".equals(action)) {
 			handlePing(request, response);
 		} else {
-			response.sendError(HttpServletResponse.SC_NOT_FOUND);
+			response.sendRedirect(request.getContextPath() + "/admin/login.jsp");
 		}
 	}
 
@@ -41,17 +42,23 @@ public class AuthAdmin extends HttpServlet {
 				return;
 			}
 
-			// Authenticate user
-			String sql = "SELECT * FROM users WHERE username = ? AND role = 'admin'";
-			Map<String, Object> user = Database.queryOne(sql, username);
+			// Your existing authentication code remains the same...
+			String sql = """
+					SELECT r.*, u.* FROM roles r
+					JOIN user_roles_permissions urp ON r.role_id = urp.role_id
+					JOIN users u ON urp.user_id = u.user_id
+					WHERE u.username = ? AND role_name = ?
+					""";
+			Map<String, Object> user = Database.queryOne(sql, username, "Admin");
+			// Get the user's status
+			Integer statusId = getStatus("active");
 
 			if (user != null && PasswordHasher.verifyPassword(password, (String) user.get("password"))) {
 				// Create database session
 				String sessionName = UUID.randomUUID().toString();
-				sql = "INSERT INTO sessions (user_id, session_name, status_id, created_at) "
-						+ "VALUES (?, ?, 1, NOW())";
+				sql = "INSERT INTO sessions (user_id, session_name, status_id) VALUES (?, ?, ?)";
 
-				int sessionId = Database.insert(sql, user.get("user_id"), sessionName);
+				int sessionId = Database.insert(sql, user.get("user_id"), sessionName, statusId);
 
 				if (sessionId > 0) {
 					// Create HTTP session
@@ -81,6 +88,7 @@ public class AuthAdmin extends HttpServlet {
 			e.printStackTrace();
 			sendError(request, response, "An error occurred during login");
 		}
+
 	}
 
 	private void handleLogout(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -121,5 +129,22 @@ public class AuthAdmin extends HttpServlet {
 			throws ServletException, IOException {
 		request.setAttribute("error", message);
 		request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
+	}
+
+	private Integer getStatus(String statusName) {
+
+		String procName = "get_status";
+
+		Map<Integer, Integer> outParams = new HashMap<>();
+		outParams.put(2, Types.INTEGER);
+
+		Map<Integer, Object> results = Database.executeStoredProcedureWithOutput(procName, outParams, statusName);
+
+		Object result = results.get(2);
+		if (result instanceof Number) {
+			return ((Number) result).intValue();
+		}
+
+		return null;
 	}
 }

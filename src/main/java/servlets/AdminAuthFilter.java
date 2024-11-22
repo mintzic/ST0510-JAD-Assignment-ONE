@@ -22,7 +22,8 @@ import java.util.Map;
 @WebFilter("/admin/*")
 public class AdminAuthFilter extends HttpFilter implements Filter {
 	private static final long serialVersionUID = 1L;
-	private static final String[] PUBLIC_PATHS = { "/admin/login.jsp", "/admin/assets/", "/admin/images/" };
+	private static final String[] PUBLIC_PATHS = { "/admin/login.jsp", "/admin/assets/", "/admin/images/",
+			"/auth-admin" };
 
 	@Override
 	public void destroy() {
