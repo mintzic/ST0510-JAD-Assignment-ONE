@@ -1,112 +1,117 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8"
-	pageEncoding="UTF-8"%>
-<%@ page import="models.UserModel"%>
-<%@ page import="models.SessionModel"%>
-<%
-String contextPath = request.getContextPath();
-// Security Check
-if (session.getAttribute("adminAuthenticated") == null || !(boolean)session.getAttribute("adminAuthenticated")) {
-    response.sendRedirect(contextPath + "/auth-admin?page=dashboard");
-    return;
-}
-%>
-
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html>
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<!-- CDN -->
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link rel="stylesheet" href="./assets/css/dashboard.css">
-<title>Admin Console</title>
-</head>
-<body class="bg-gray-100 h-screen overflow-hidden">
-	<!-- Header - Fixed -->
-	<jsp:include page="./components/header.jsp"/>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Console</title>
+    <!-- CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <link rel="stylesheet" href="./assets/css/dashboard.css" />
+  </head>
+  <body class="bg-gray-100 h-screen overflow-hidden">
+    <!-- Header -->
+    <jsp:include page="./components/header.jsp" />
 
-	<!-- Main Layout -->
-	<div class="flex main-content">
-		<!-- Sidebar -->
-		<%
-		request.setAttribute("activePage", "dashboard");
-		%>
-		<jsp:include page="./components/sidebar.jsp" />
+    <!-- Main Layout -->
+    <div class="flex main-content">
+      <!-- Sidebar -->
+      <jsp:include page="./components/sidebar.jsp" />
 
-		<!-- Main Content - Scrollable -->
-		<div class="flex-1 overflow-auto custom-scrollbar">
-			<div class="p-8 md:p-10">
-				<h1 class="text-2xl font-semibold text-gray-800 mb-6">Welcome
-					to Admin Console</h1>
+      <!-- Main Content - Dynamic Area -->
+      <div id="main-content" class="flex-1 overflow-auto custom-scrollbar">
+        <div class="p-8 md:p-10" id="content-area">
+          <!-- Content loaded dynamically via JavaScript -->
+        </div>
+      </div>
+    </div>
 
-				<!-- Example content to show scrolling -->
-				<div class="space-y-4">
-					<!-- Add your main content here -->
-					<div class="bg-white rounded-lg shadow p-6">
-						<h2 class="text-lg font-semibold mb-4">Section 1</h2>
-						<p>Your content goes here...</p>
-					</div>
+    <script>
+      // Initialize Lucide icons
+      lucide.createIcons();
 
-					<div class="bg-white rounded-lg shadow p-6">
-						<h2 class="text-lg font-semibold mb-4">Section 2</h2>
-						<p>More content...</p>
-					</div>
+      // Mobile menu toggle
+      const menuToggle = document.getElementById("menu-toggle");
+      const sidebar = document.querySelector("nav");
+      menuToggle?.addEventListener("click", () => {
+        sidebar.classList.toggle("-translate-x-full");
+      });
 
-					<!-- Add more sections as needed -->
+      // Content loading function
+      async function loadContent(url, updateUrl = true) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Failed to load content");
 
-				</div>
-			</div>
-		</div>
-	</div>
+          const data = await response.json();
 
-	<script>
-        // Initialize Lucide icons
-        lucide.createIcons();
+          // Update content
+          document.getElementById("content-area").innerHTML = data.html;
 
-        // Mobile menu toggle functionality
-        const menuToggle = document.getElementById('menu-toggle');
-        const sidebar = document.querySelector('nav');
+          // Update page title
+          if (data.title) {
+            document.title = data.title + " - Admin Console";
+          }
 
-        menuToggle.addEventListener('click', () => {
-            sidebar.classList.toggle('-translate-x-full');
-        });
+          // Update URL if needed
+          if (updateUrl) {
+            history.pushState(null, "", url);
+          }
 
-        function setupSessionTimeout() {
-            const baseUrl = window.location.href.split('?')[0];
-            
-            // Refresh the page every 29 minutes
-            setInterval(() => {
-                if (document.visibilityState === 'visible') {
-                    // Only refresh if the page is visible
-                    fetch(baseUrl).then(response => {
-                        if (!response.ok) {
-                            window.location.href = '${pageContext.request.contextPath}/admin/login.jsp';
-                        }
-                    }).catch(() => {
-                        window.location.href = '${pageContext.request.contextPath}/admin/login.jsp';
-                    });
-                }
-            }, 29 * 60 * 1000); // 29 minutes in milliseconds
+          // Reinitialize components
+          lucide.createIcons();
+          initializePageScripts(data.page);
+        } catch (error) {
+          console.error("Error:", error);
+          document.getElementById("content-area").innerHTML =
+            '<div class="bg-red-100 p-4 rounded"><p class="text-red-700">Error loading content</p></div>';
         }
+      }
 
-        setupSessionTimeout();
+      // Initialize page-specific scripts
+      function initializePageScripts(page) {
+        switch (page) {
+          case "sessions":
+            initializeSessionPage();
+            break;
+          case "members":
+            initializeMembersPage();
+            break;
+        }
+      }
 
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                // When page becomes visible, check session status
-                fetch(window.location.href.split('?')[0])
-                    .then(response => {
-                        if (!response.ok) {
-                            window.location.href = '${pageContext.request.contextPath}/admin/login.jsp';
-                        }
-                    })
-                    .catch(() => {
-                        window.location.href = '${pageContext.request.contextPath}/admin/login.jsp';
-                    });
+      // Session handling
+      function setupSessionPing() {
+        setInterval(async () => {
+          if (document.visibilityState === "visible") {
+            try {
+              const response = await fetch("${pageContext.request.contextPath}/auth-admin/ping");
+              if (!response.ok) {
+                window.location.href = "${pageContext.request.contextPath}/admin/login.jsp";
+              }
+            } catch {
+              window.location.href = "${pageContext.request.contextPath}/admin/login.jsp";
             }
-        });
+          }
+        }, 29 * 60 * 1000); // 29 minutes
+      }
+
+      // Handle browser navigation
+      window.addEventListener("popstate", () => {
+        loadContent(window.location.href, false);
+      });
+
+      // Initial setup
+      setupSessionPing();
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          loadContent(window.location.href, false);
+        }
+      });
+
+      // Load initial content
+      loadContent("${pageContext.request.contextPath}/admin-dashboard/home");
     </script>
-</body>
+  </body>
 </html>
