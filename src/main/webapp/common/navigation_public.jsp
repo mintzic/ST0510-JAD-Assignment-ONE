@@ -27,7 +27,7 @@
                 	if(username == null){
                 %>                	
                     <a href="${pageContext.request.contextPath}/public/login.jsp" class="inline-flex items-center px-6 py-2 border border-gray-300 rounded-full text-gray-700 hover:bg-gray-50">
-                        Login
+                        Profile
                     </a>                
                 <%	
                 	} else {

@@ -64,15 +64,13 @@
                     <div class="flex justify-between items-start mb-4">
                         <h3 class="text-2xl font-bold"><%= service.get("name") %></h3>
                         <div class="bg-green-100 px-3 py-1 rounded-full">
-                            <span class="text-green-800">$<%= service.get("rate") %></span>
+                            <span class="text-green-800">$<%= service.get("rate") %>/hr</span>
                         </div>
                     </div>
                     <p class="text-gray-600 mb-4"><%= service.get("description") %></p>
                     <div class="flex justify-between items-center">
-                        <span class="text-sm text-gray-500">Category: <%= service.get("category_name") %></span>
                         <form method="post" action="${pageContext.request.contextPath}/member/booking.jsp">
                         	<input type="hidden" name="serviceId" value="<%= service.get("service_id") %>">
-                        	<h2><%="Hello" + service.get("service_id") %></h2>
                         	<button type="submit" class="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-lg transition-colors">
                 				Book Now
             				</button>

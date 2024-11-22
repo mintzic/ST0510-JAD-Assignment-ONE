@@ -276,7 +276,7 @@ public class UserModel extends DatabaseModel {
 	}
 	
 	// Public
-	public static UserModel registerUser(String username, String password, String email) {
+	public static UserModel registerUser(String username, String password, String email, String firstName, String lastName) {
 		try {
 			boolean emailExists = checkEmailExists(email);
 			if(emailExists) {
@@ -285,8 +285,8 @@ public class UserModel extends DatabaseModel {
 			}
 			
 			// Hash the password
-	        PasswordHasher hasher = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
-	        String hashedPassword = hasher.hashPassword();
+	        PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
+	        String hashedPassword = hasher.hashPassword(password);
 
 	        // Get the 'active' status ID
 	        int activeStatusId = new StatusModel().getByName("active");
@@ -296,8 +296,11 @@ public class UserModel extends DatabaseModel {
 	        System.out.println("sql");
 	        int userId = executeInsert(sql, username, hashedPassword, email, activeStatusId);
 	        System.out.println("hello"+  userId);
-
-	        if (userId > 0) {
+	        String sqlProfileString = "INSERT INTO profile (user_id, first_name, last_name) VALUES (?, ?, ?)";
+	        int profileId = executeInsert(sqlProfileString, userId, firstName, lastName );
+	        System.out.println("hello profile"+  profileId);
+	        
+	        if (userId > 0 & profileId > 0) {
 	            // Create and return the UserModel object
 	            UserModel user = new UserModel();
 	            user.setUserId(userId);
@@ -340,8 +343,11 @@ public class UserModel extends DatabaseModel {
 			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
 			int activeStatusId = new StatusModel().getByName("Active");
 			Map<String, Object> result = queryFirst(sql, username, activeStatusId);
+			System.out.println("map result" +  result);
 
+			
 			if (result != null) {
+				System.out.println("result" + result);
 				UserModel user = new UserModel();
 				user.setUserId((Integer) result.get("user_id"));
 				user.setUsername((String) result.get("username"));
@@ -349,9 +355,10 @@ public class UserModel extends DatabaseModel {
 				user.setEmail((String) result.get("email"));
 				user.setStatusId((Integer) result.get("status_id"));
 
-				PasswordHasher hasher = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
+				PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
 				if (hasher.comparePassword(user.getPassword(), password)) {
 					user.loadRoles();
+					System.out.println("this is user" + user);
 					return user;
 				}
 			}

@@ -53,6 +53,7 @@ public class AuthUserLogin extends HttpServlet {
 
 			// Authenticate user
 			UserModel user = UserModel.loginUser(username, password);
+			System.out.println("user" + user);
 			System.out.println(user.getUsername() + " " + user.getPassword());
 
 			if (user != null) {
@@ -62,6 +63,7 @@ public class AuthUserLogin extends HttpServlet {
 					// Create HTTP session
 					HttpSession session = request.getSession(true);
 					session.setAttribute("user", user);
+					session.setAttribute("userId", user.getUserId());
 					session.setMaxInactiveInterval(30 * 60); // 30 minutes
 					response.sendRedirect(request.getContextPath() + "/public/index.jsp");
 					return;

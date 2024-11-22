@@ -44,6 +44,8 @@ public class AuthUserRegister extends HttpServlet {
 			String username = request.getParameter("userName");
 			String password = request.getParameter("password");
 			String email = request.getParameter("email");
+			String firstName = request.getParameter("firstName");
+			String lastName = request.getParameter("lastName");
 
 			// Validate input
 			if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
@@ -52,7 +54,7 @@ public class AuthUserRegister extends HttpServlet {
 				return;
 			}
 			
-			UserModel user = UserModel.registerUser(username, password, email);
+			UserModel user = UserModel.registerUser(username, password, email, firstName, lastName);
 			System.out.println("hello" + user);
 			if (user != null) {
 				// Create database session
@@ -60,10 +62,10 @@ public class AuthUserRegister extends HttpServlet {
 				if (dbSession.createSession()) {
 					// Create HTTP session
 					HttpSession session = request.getSession(true);
-					session.setAttribute("publicUser", user);
+					session.setAttribute("user", user);
+					session.setAttribute("userId", user.getUserId());
 					session.setAttribute("sessionName", dbSession.getSessionName());
 					session.setMaxInactiveInterval(30 * 60); // 30 minutes
-					System.out.print("I AM IN HERE");
 					response.sendRedirect(request.getContextPath() + "/public/index.jsp");
 					return;
 				}
