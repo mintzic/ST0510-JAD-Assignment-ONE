@@ -28,7 +28,7 @@
             <div class="w-full max-w-md">
                 <h2 class="text-4xl font-bold mb-8">Sign in</h2>
                 
-                <form action="login" method="post" class="space-y-6">
+                <form action="${pageContext.request.contextPath}/AuthUserLogin" method="post" class="space-y-6">
                     <div>
                         <label class="block text-gray-700 mb-2">User name or email address</label>
                         <input type="text" name="username" required
