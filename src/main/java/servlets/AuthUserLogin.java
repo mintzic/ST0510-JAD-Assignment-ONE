@@ -1,4 +1,4 @@
-package controllers;
+package servlets;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -13,16 +13,16 @@ import models.UserModel;
 import java.io.IOException;
 
 /**
- * Servlet implementation class AuthUser
+ * Servlet implementation class AuthUserLogin
  */
-@WebServlet("/AuthUserRegister")
-public class AuthUserRegister extends HttpServlet {
+@WebServlet("/AuthUserLogin")
+public class AuthUserLogin extends HttpServlet {
 	private static final long serialVersionUID = 1L;
        
     /**
      * @see HttpServlet#HttpServlet()
      */
-    public AuthUserRegister() {
+    public AuthUserLogin() {
         super();
         // TODO Auto-generated constructor stub
     }
@@ -41,21 +41,21 @@ public class AuthUserRegister extends HttpServlet {
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		// TODO Auto-generated method stub
 		try {
-			String username = request.getParameter("userName");
+			String username = request.getParameter("username");
 			String password = request.getParameter("password");
-			String email = request.getParameter("email");
-			String firstName = request.getParameter("firstName");
-			String lastName = request.getParameter("lastName");
 
 			// Validate input
 			if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
 				request.setAttribute("error", "Please enter both username and password");
-				request.getRequestDispatcher("/public/register.jsp").forward(request, response);
+				request.getRequestDispatcher("/public/login.jsp").forward(request, response);
 				return;
 			}
-			
-			UserModel user = UserModel.registerUser(username, password, email, firstName, lastName);
-			System.out.println("hello" + user);
+
+			// Authenticate user
+			UserModel user = UserModel.loginUser(username, password);
+			System.out.println("user" + user);
+			System.out.println(user.getUsername() + " " + user.getPassword());
+
 			if (user != null) {
 				// Create database session
 				SessionModel dbSession = new SessionModel(user.getUserId(), null, "active");
@@ -64,17 +64,18 @@ public class AuthUserRegister extends HttpServlet {
 					HttpSession session = request.getSession(true);
 					session.setAttribute("user", user);
 					session.setAttribute("userId", user.getUserId());
-					session.setAttribute("sessionName", dbSession.getSessionName());
 					session.setMaxInactiveInterval(30 * 60); // 30 minutes
 					response.sendRedirect(request.getContextPath() + "/public/index.jsp");
 					return;
 				}
 			}
+
 //			request.setAttribute("error", "Invalid username or password");
 //			request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
+
 		} catch (Exception e) {
 			e.printStackTrace();
-//			request.setAttribute("error", "An error occurred during login");
+			request.setAttribute("error", "An error occurred during login");
 //			request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
 		}
 	}
