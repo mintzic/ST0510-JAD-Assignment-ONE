@@ -1,22 +1,22 @@
-package models;
+package services;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
-public class ConfigModel {
+public class Config {
 	private static final String CONFIG_FILE = "config.properties";
 	private static Properties properties;
-	private static ConfigModel instance;
+	private static Config instance;
 
-	private ConfigModel() {
+	private Config() {
 		properties = new Properties();
 		loadProperties();
 	}
 
-	public static ConfigModel getInstance() {
+	public static Config getInstance() {
 		if (instance == null) {
-			instance = new ConfigModel();
+			instance = new Config();
 		}
 		return instance;
 	}
