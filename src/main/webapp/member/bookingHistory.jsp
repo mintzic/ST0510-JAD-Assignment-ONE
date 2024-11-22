@@ -1,110 +1,204 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="models.BookingModel"%>
+<%@ page import="java.util.*"%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Booking History - JanitorPro</title>
+    <title>My Bookings - JanitorPro</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/2.3.0/alpine.js"></script>
 </head>
 <body class="bg-gray-50">
-    <main class="container mx-auto px-4 py-20">
-        <div class="max-w-4xl mx-auto">
-            <div class="flex justify-between items-center mb-8">
-                <h1 class="text-3xl font-bold">Booking History</h1>
-                <div>
-                    <select class="px-4 py-2 rounded-lg border border-gray-300">
-                        <option>All Services</option>
-                        <option>House Cleaning</option>
-                        <option>Office Cleaning</option>
-                        <option>Carpet Cleaning</option>
-                    </select>
-                </div>
-            </div>
+    <%@ include file="../common/navigation_public.jsp" %>
 
-            <!-- Bookings List -->
-            <div class="space-y-6">
-                <!-- Active Booking -->
-                <div class="bg-white rounded-lg p-6 shadow-sm">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <span class="text-green-500 font-medium">Active</span>
-                            <h3 class="text-xl font-bold">House Cleaning</h3>
-                        </div>
-                        <span class="px-4 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
-                            Weekly
+    <%
+        // Check if user is logged in
+        if (session.getAttribute("userId") == null) {
+            response.sendRedirect("login.jsp");
+            return;
+        }
+        
+        int userId = (int) session.getAttribute("userId");
+        
+        // Get bookings
+        List<Map<String, Object>> upcomingBookings = BookingModel.getUpcomingBookings(userId);
+        List<Map<String, Object>> pastBookings = BookingModel.getPastBookings(userId);
+    %>
+
+    <main class="container mx-auto px-4 py-8" x-data="{ activeTab: 'upcoming' }">
+        <h1 class="text-3xl font-bold mb-8">My Bookings</h1>
+
+        <!-- Booking Tabs -->
+        <div class="mb-8">
+            <div class="border-b border-gray-200">
+                <nav class="flex -mb-px">
+                    <button @click="activeTab = 'upcoming'"
+                            :class="{'border-yellow-500 text-yellow-600': activeTab === 'upcoming',
+                                    'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300': activeTab !== 'upcoming'}"
+                            class="w-1/2 py-4 px-1 text-center border-b-2 font-medium text-sm">
+                        Upcoming Bookings
+                        <span class="ml-2 bg-gray-100 text-gray-700 py-1 px-2 rounded-full">
+                            <%= upcomingBookings.size() %>
                         </span>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                        <div>
-                            <p class="text-gray-600">Next Service</p>
-                            <p class="font-medium">Dec 25, 2024</p>
-                        </div>
-                        <div>
-                            <p class="text-gray-600">Time</p>
-                            <p class="font-medium">10:00 AM</p>
-                        </div>
-                        <div>
-                            <p class="text-gray-600">Duration</p>
-                            <p class="font-medium">3 hours</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-4">
-                        <button class="text-blue-500 hover:text-blue-700">Reschedule</button>
-                        <button class="text-red-500 hover:text-red-700">Cancel</button>
-                    </div>
-                </div>
-
-                <!-- Past Bookings -->
-                <% 
-                    // Simulated booking data - replace with actual data from database
-                    String[] dates = {"Dec 18, 2024", "Dec 11, 2024", "Dec 4, 2024"};
-                    for(String date : dates) {
-                %>
-                <div class="bg-white rounded-lg p-6 shadow-sm">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <span class="text-gray-500 font-medium">Completed</span>
-                            <h3 class="text-xl font-bold">House Cleaning</h3>
-                        </div>
-                        <span class="px-4 py-1 bg-gray-100 text-gray-800 rounded-full text-sm">
-                            Weekly
+                    </button>
+                    <button @click="activeTab = 'past'"
+                            :class="{'border-yellow-500 text-yellow-600': activeTab === 'past',
+                                    'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300': activeTab !== 'past'}"
+                            class="w-1/2 py-4 px-1 text-center border-b-2 font-medium text-sm">
+                        Past Bookings
+                        <span class="ml-2 bg-gray-100 text-gray-700 py-1 px-2 rounded-full">
+                            <%= pastBookings.size() %>
                         </span>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                        <div>
-                            <p class="text-gray-600">Service Date</p>
-                            <p class="font-medium"><%=date%></p>
-                        </div>
-                        <div>
-                            <p class="text-gray-600">Time</p>
-                            <p class="font-medium">10:00 AM</p>
-                        </div>
-                        <div>
-                            <p class="text-gray-600">Duration</p>
-                            <p class="font-medium">3 hours</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-4">
-                        <button class="text-blue-500 hover:text-blue-700">View Details</button>
-                        <button class="text-green-500 hover:text-green-700">Book Again</button>
-                    </div>
-                </div>
-                <% } %>
-            </div>
-
-            <!-- Pagination -->
-            <div class="flex justify-center mt-8 gap-2">
-                <button class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">Previous</button>
-                <button class="px-4 py-2 rounded-lg bg-blue-500 text-white">1</button>
-                <button class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">2</button>
-                <button class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">3</button>
-                <button class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">Next</button>
+                    </button>
+                </nav>
             </div>
         </div>
+
+        <!-- Upcoming Bookings -->
+        <div x-show="activeTab === 'upcoming'">
+            <% if (upcomingBookings.isEmpty()) { %>
+                <div class="text-center py-12">
+                    <h3 class="text-xl font-medium text-gray-900 mb-2">No upcoming bookings</h3>
+                    <p class="text-gray-500 mb-6">Book a service to get started!</p>
+                    <a href="services.jsp" 
+                       class="inline-block px-6 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
+                        Browse Services
+                    </a>
+                </div>
+            <% } else { %>
+                <div class="space-y-6">
+                    <% for (Map<String, Object> booking : upcomingBookings) { %>
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div>
+                                    <h3 class="text-lg font-bold"><%= booking.get("service_name") %></h3>
+                                    <p class="text-gray-500"><%= booking.get("property_type") %></p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
+                                        <%= booking.get("status_name") %>
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="grid md:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <p class="text-sm text-gray-500">Date & Time</p>
+                                    <p class="font-medium">
+                                        <%= booking.get("booking_date") %><br>
+                                        <%= booking.get("booking_time") %>
+                                    </p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500">Duration</p>
+                                    <p class="font-medium"><%= booking.get("hours") %> hours</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500">Total Amount</p>
+                                    <p class="font-medium">$<%= booking.get("total_price") %></p>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-4">
+                                <button onclick="rescheduleBooking(<%= booking.get("booking_id") %>)"
+                                        class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                    Reschedule
+                                </button>
+                                <button onclick="cancelBooking(<%= booking.get("booking_id") %>)"
+                                        class="text-red-600 hover:text-red-800 text-sm font-medium">
+                                    Cancel Booking
+                                </button>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- Past Bookings -->
+        <div x-show="activeTab === 'past'">
+            <% if (pastBookings.isEmpty()) { %>
+                <div class="text-center py-12">
+                    <h3 class="text-xl font-medium text-gray-900">No past bookings</h3>
+                </div>
+            <% } else { %>
+                <div class="space-y-6">
+                    <% for (Map<String, Object> booking : pastBookings) { %>
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div>
+                                    <h3 class="text-lg font-bold"><%= booking.get("service_name") %></h3>
+                                    <p class="text-gray-500"><%= booking.get("property_type") %></p>
+                                </div>
+                                <span class="inline-block px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm">
+                                    <%= booking.get("status_name") %>
+                                </span>
+                            </div>
+                            
+                            <div class="grid md:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <p class="text-sm text-gray-500">Date & Time</p>
+                                    <p class="font-medium">
+                                        <%= booking.get("booking_date") %><br>
+                                        <%= booking.get("booking_time") %>
+                                    </p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500">Duration</p>
+                                    <p class="font-medium"><%= booking.get("hours") %> hours</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500">Total Amount</p>
+                                    <p class="font-medium">$<%= booking.get("total_price") %></p>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-4">
+                                <a href="feedback.jsp?bookingId=<%= booking.get("booking_id") %>" 
+                                   class="text-yellow-600 hover:text-yellow-800 text-sm font-medium">
+                                    Leave Feedback
+                                </a>
+                                <button onclick="bookAgain(<%= booking.get("service_id") %>)"
+                                        class="text-green-600 hover:text-green-800 text-sm font-medium">
+                                    Book Again
+                                </button>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+            <% } %>
+        </div>
     </main>
+
     <script>
-        // Add any necessary JavaScript functionality here
+        function rescheduleBooking(bookingId) {
+            if (confirm('Do you want to reschedule this booking?')) {
+                window.location.href = `rescheduleBooking.jsp?bookingId=${bookingId}`;
+            }
+        }
+
+        function cancelBooking(bookingId) {
+            if (confirm('Are you sure you want to cancel this booking?')) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = 'cancelBooking.jsp';
+                
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'bookingId';
+                input.value = bookingId;
+                
+                form.appendChild(input);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        function bookAgain(serviceId) {
+            window.location.href = `booking.jsp?serviceId=${serviceId}`;
+        }
     </script>
 </body>
 </html>

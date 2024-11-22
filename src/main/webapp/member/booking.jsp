@@ -1,4 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="models.BookingModel" %>
+<%@ page import="models.ServiceModel" %>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -45,9 +48,29 @@
     </style>
 </head>
 <body class="bg-gray-50">
-	<%@ include file="../common/navigation_public.jsp" %>
+    <%@ include file="../common/navigation_public.jsp" %>
 
-    <main class="container mx-auto px-4 py-7	">
+    <%
+        // Get service details from request
+        String serviceId = request.getParameter("serviceId");
+        ServiceModel service = null;
+        if (serviceId != null) {
+            service = ServiceModel.getServiceById(Integer.parseInt(serviceId));
+        }
+        
+        if (service == null) {
+            response.sendRedirect("services.jsp");
+            return;
+        }
+    %>
+
+    <main class="container mx-auto px-4 py-7">
+        <!-- Service Details Header -->
+        <div class="bg-white rounded-lg p-6 mb-8">
+            <h1 class="text-3xl font-bold mb-4"><%=service.getName()%></h1>
+            <p class="text-gray-600 mb-4"><%=service.getDescription()%></p>
+            <p class="text-xl font-bold text-green-500">$<%=service.getRate()%>/hr</p>
+        </div>
         <h1 class="text-3xl font-bold mb-8">Select your cleaning plan</h1>
 
         <!-- Plan Selection -->
@@ -133,9 +156,13 @@
         </div>
 
         <!-- Book Now Button -->
-        <div class="text-center">
+ <div class="text-center space-x-4">
+            <button class="px-8 py-3 bg-gray-200 text-gray-800 font-bold rounded-full hover:bg-gray-300 transition-colors"
+                    onclick="addToCart()">
+                Add to Cart
+            </button>
             <button class="px-8 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors"
-                    onclick="submitBooking()">
+                    onclick="bookNow()">
                 Book Now
             </button>
         </div>
@@ -248,6 +275,61 @@
             if (event.target == modal) {
                 modal.style.display = 'none';
             }
+        }
+        
+        function addToCart() {
+            if (!validateForm()) return;
+            
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = 'shoppingCart.jsp';
+            
+            // Add all booking details as hidden fields
+            appendHiddenField(form, 'serviceId', '<%=serviceId%>');
+            appendHiddenField(form, 'plan', selectedPlan);
+            appendHiddenField(form, 'frequency', selectedFrequency);
+            appendHiddenField(form, 'date', selectedDate);
+            appendHiddenField(form, 'time', selectedTime);
+            // [Add other necessary fields]
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        function bookNow() {
+            if (!validateForm()) return;
+            
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = 'bookingConfirmation.jsp';
+            
+            // Add all booking details as hidden fields
+            appendHiddenField(form, 'serviceId', '<%=serviceId%>');
+            appendHiddenField(form, 'plan', selectedPlan);
+            appendHiddenField(form, 'frequency', selectedFrequency);
+            appendHiddenField(form, 'date', selectedDate);
+            appendHiddenField(form, 'time', selectedTime);
+            // [Add other necessary fields]
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        function appendHiddenField(form, name, value) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            form.appendChild(input);
+        }
+
+        function validateForm() {
+            // Add your validation logic here
+            if (!selectedPlan || !selectedFrequency || !selectedDate || !selectedTime) {
+                alert('Please fill in all required fields');
+                return false;
+            }
+            return true;
         }
     </script>
 </body>

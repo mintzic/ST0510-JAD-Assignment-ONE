@@ -48,23 +48,22 @@ public class ServiceModel extends DatabaseModel {
     public void setStatusId(int statusId) { this.statusId = statusId; }
     
     // Database Operations
-    public static List<Map<String, Object>> getAllCategories() {
-        try {
-            String sql = "SELECT * FROM category";
-            return query(sql);
-        } catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
-    }
+//    public static List<Map<String, Object>> getAllCategories() {
+//        try {
+//            String sql = "SELECT * FROM category";
+//            return query(sql);
+//        } catch (SQLException | ClassNotFoundException e) {
+//            e.printStackTrace();
+//            return new ArrayList<>();
+//        }
+//    }
     
     public static List<Map<String, Object>> getServicesCategory(){
     	try {
-    		String sql = "SELECT DISTINCT c.*"+
-    				"FROM category c" +
-    				"JOIN service s ON c.category_id = s.category_id";
-    		return query(sql);
-    		
+    		String sql = "SELECT DISTINCT c.* " + // Space after `c.*`
+    	             "FROM category c " +      // Space after `c`
+    	             "JOIN service s ON c.category_id = s.category_id"; // Proper spacing
+    		return query(sql); 		
     	} catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
             return new ArrayList<>();
@@ -94,6 +93,32 @@ public class ServiceModel extends DatabaseModel {
             e.printStackTrace();
             return new ArrayList<>();
         }
+    }
+    
+    public static ServiceModel getServiceById(int serviceId) {
+        try {
+            String sql = "SELECT s.*, c.name as category_name " +
+                        "FROM service s " +
+                        "JOIN category c ON s.category_id = c.category_id " +
+                        "WHERE s.service_id = ?";
+                        
+            Map<String, Object> result = queryFirst(sql, serviceId);
+            
+            if (result != null) {
+				ServiceModel service = new ServiceModel();
+				service.setServiceId((Integer) result.get("service_id"));
+				service.setDescription((String) result.get("description"));
+				service.setName((String) result.get("name"));
+				service.setRate((Double) result.get("rate"));
+				service.setCategoryId((Integer) result.get("category_id"));
+				service.setCategoryName((String) result.get("category_name"));
+				
+				return service;
+            }
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
+        }
+        return null;
     }
     
     public boolean create() {

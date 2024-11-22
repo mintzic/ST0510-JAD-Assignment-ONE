@@ -25,7 +25,7 @@
         <!-- Categories Grid -->
         <div id="categoriesView" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <% 
-            List<Map<String, Object>> categories = ServiceModel.getAllCategories();
+            List<Map<String, Object>> categories = ServiceModel.getServicesCategory();
             for (Map<String, Object> category : categories) { 
             %>
                 <div 
@@ -70,12 +70,13 @@
                     <p class="text-gray-600 mb-4"><%= service.get("description") %></p>
                     <div class="flex justify-between items-center">
                         <span class="text-sm text-gray-500">Category: <%= service.get("category_name") %></span>
-                        <button 
-                            class="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-lg transition-colors"
-                            onclick="bookService(<%= service.get("service_id") %>)"
-                        >
-                            Book Now
-                        </button>
+                        <form method="post" action="${pageContext.request.contextPath}/member/booking.jsp">
+                        	<input type="hidden" name="serviceId" value="<%= service.get("service_id") %>">
+                        	<h2><%="Hello" + service.get("service_id") %></h2>
+                        	<button type="submit" class="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-lg transition-colors">
+                				Book Now
+            				</button>
+                        </form>
                     </div>
                 </div>
             <% } %>

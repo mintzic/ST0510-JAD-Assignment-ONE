@@ -71,7 +71,6 @@ public abstract class DatabaseModel {
 				results.add(row);
 			}
 		}
-
 		return results;
 	}
 

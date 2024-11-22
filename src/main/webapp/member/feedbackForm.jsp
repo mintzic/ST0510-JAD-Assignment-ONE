@@ -1,4 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="models.FeedbackModel"%>
+<%@ page import="java.util.*"%>
+<%@ page import="java.text.SimpleDateFormat"%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,70 +33,41 @@
         .star-rating input:hover ~ label svg {
             color: #FBBF24;
         }
-        .error-message {
-            color: #DC2626;
-            font-size: 0.875rem;
-            margin-top: 0.25rem;
-        }
     </style>
 </head>
 <body class="bg-gray-50">
     <%@ include file="../common/navigation_public.jsp" %>
-    <%@ include file="../common/header.jsp" %>
 
     <%
-        // Get service details from request parameters or database
-        String serviceId = request.getParameter("serviceId");
-        
-        // TODO: Replace with actual database query
-        String serviceName = "House Cleaning"; // Example
-        String serviceDate = "Dec 18, 2024";   // Example
-        String providerName = "John Doe";      // Example
-
-        // Handle form submission
-        String errorMessage = "";
-        String successMessage = "";
-        
-        if ("POST".equalsIgnoreCase(request.getMethod())) {
-            try {
-                // Get form data
-                String rating = request.getParameter("rating");
-                String cleanliness = request.getParameter("cleanliness");
-                String punctuality = request.getParameter("punctuality");
-                String value = request.getParameter("value");
-                String feedbackType = request.getParameter("feedbackType");
-                String comments = request.getParameter("comments");
-                
-                // Validate form data
-                if (rating == null || rating.isEmpty()) {
-                    errorMessage = "Please provide an overall rating";
-                } else {
-                    // TODO: Save feedback to database
-                    successMessage = "Thank you22222222222222222222222222 for your feedback!";
-                    // Redirect after successful submission
-                    response.sendRedirect("feedback.jsp?success=true");
-                }
-            } catch (Exception e) {
-                errorMessage = "An error occurred. Please try again.";
-            }
+        // Check if user is logged in
+        if (session.getAttribute("userId") == null) {
+            response.sendRedirect("login.jsp");
+            return;
         }
+        
+        int userId = (int) session.getAttribute("userId");
+        int bookingId = Integer.parseInt(request.getParameter("bookingId"));
+        
+        // Get booking details
+        Map<String, Object> booking = FeedbackModel.getBookingForFeedback(bookingId, userId);
+        
+        if (booking == null) {
+            response.sendRedirect("feedback.jsp");
+            return;
+        }
+        
+        // Check if feedback already exists
+        if (FeedbackModel.hasFeedback(bookingId)) {
+            response.sendRedirect("feedback.jsp?error=already_submitted");
+            return;
+        }
+        
+        SimpleDateFormat dateFormat = new SimpleDateFormat("MMM dd, yyyy");
+        String serviceDate = dateFormat.format(((Timestamp)booking.get("booking_date")).getTime());
     %>
 
     <main class="container mx-auto px-4 py-8">
         <div class="max-w-2xl mx-auto">
-            <!-- Error/Success Messages -->
-            <% if (!errorMessage.isEmpty()) { %>
-                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
-                    <span class="block sm:inline"><%=errorMessage%></span>
-                </div>
-            <% } %>
-            
-            <% if (!successMessage.isEmpty()) { %>
-                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
-                    <span class="block sm:inline"><%=successMessage%></span>
-                </div>
-            <% } %>
-
             <!-- Feedback Form -->
             <div class="bg-white rounded-lg shadow-lg overflow-hidden">
                 <!-- Service Details Header -->
@@ -108,18 +82,15 @@
                 <div class="px-6 py-4 border-b">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <h2 class="text-lg font-semibold text-gray-900"><%=serviceName%></h2>
+                            <h2 class="text-lg font-semibold text-gray-900"><%=booking.get("service_name")%></h2>
                             <p class="text-sm text-gray-600">Service Date: <%=serviceDate%></p>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-sm text-gray-600">Provider: <%=providerName%></p>
                         </div>
                     </div>
                 </div>
 
                 <!-- Feedback Form -->
-                <form action="feedback.jsp" method="post" class="px-6 py-4 space-y-6">
-                    <input type="hidden" name="serviceId" value="<%=serviceId%>">
+                <form action="processFeedback.jsp" method="post" class="px-6 py-4 space-y-6" id="feedbackForm">
+                    <input type="hidden" name="bookingId" value="<%=bookingId%>">
 
                     <!-- Overall Rating -->
                     <div>
@@ -129,7 +100,7 @@
                         <div class="star-rating">
                             <% for(int i = 5; i >= 1; i--) { %>
                                 <input type="radio" id="star<%=i%>" name="rating" value="<%=i%>" required>
-                                <label for="star<%=i%>" title="<%=i%> stars">
+                                <label for="star<%=i%>">
                                     <svg class="text-gray-300" fill="currentColor" viewBox="0 0 20 20">
                                         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
                                     </svg>
@@ -230,11 +201,8 @@
         </div>
     </main>
 
-    <%@ include file="../common/footer.jsp" %>
-
     <script>
-        // Optional: Add client-side validation if needed
-        document.querySelector('form').addEventListener('submit', function(e) {
+        document.getElementById('feedbackForm').addEventListener('submit', function(e) {
             const rating = document.querySelector('input[name="rating"]:checked');
             if (!rating) {
                 e.preventDefault();
