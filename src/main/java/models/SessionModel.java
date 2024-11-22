@@ -2,8 +2,12 @@ package models;
 
 import java.sql.SQLException;
 import java.sql.Timestamp;
-import java.util.UUID;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class SessionModel extends DatabaseModel {
 	private int sessionId;
@@ -12,21 +16,27 @@ public class SessionModel extends DatabaseModel {
 	private int statusId;
 	private Timestamp createdAt;
 	private Timestamp updatedAt;
-	private StatusModel statusModel;
+	private static StatusModel statusModel = new StatusModel();
+	private static int activeStatusId = statusModel.getByName("active");
+
+	// Additional fields for session listing
+	private String username;
+	private String email;
+	private String statusName;
+
+	private static final int RECORDS_PER_PAGE = 10;
 
 	// Constructors
 	public SessionModel() {
-		this.statusModel = new StatusModel();
 	}
 
 	public SessionModel(int userId, String sessionName, String status) {
-		this.statusModel = new StatusModel();
 		this.userId = userId;
 		this.sessionName = sessionName;
-		this.statusId = statusModel.getByName(status);
+		this.statusId = activeStatusId;
 	}
 
-	// Getters and Setters
+	// Existing getters and setters...
 	public int getSessionId() {
 		return sessionId;
 	}
@@ -75,6 +85,31 @@ public class SessionModel extends DatabaseModel {
 		this.updatedAt = updatedAt;
 	}
 
+	// Additional getters and setters for session listing
+	public String getUsername() {
+		return username;
+	}
+
+	public void setUsername(String username) {
+		this.username = username;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	public void setEmail(String email) {
+		this.email = email;
+	}
+
+	public String getStatusName() {
+		return statusName;
+	}
+
+	public void setStatusName(String statusName) {
+		this.statusName = statusName;
+	}
+
 	// Database Operations
 	public boolean createSession() {
 		try {
@@ -89,9 +124,7 @@ public class SessionModel extends DatabaseModel {
 				this.sessionName = sessionName;
 				return true;
 			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
+		} catch (SQLException | ClassNotFoundException e) {
 			e.printStackTrace();
 		}
 		return false;
@@ -102,30 +135,58 @@ public class SessionModel extends DatabaseModel {
 			int newStatusId = statusModel.getByName(newStatus);
 			String sql = "UPDATE sessions SET status_id = ?, updated_at = NOW() WHERE session_id = ?";
 			return executeUpdate(sql, newStatusId, sessionId);
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
+		} catch (SQLException | ClassNotFoundException e) {
 			e.printStackTrace();
 		}
 		return false;
 	}
 
-	public boolean invalidateSession() {
-		return updateStatus("inactive");
+	public static Map<String, Object> getPaginatedSessions(int page, String searchTerm)
+			throws SQLException, ClassNotFoundException {
+		Map<String, Object> result = new HashMap<>();
+		List<SessionModel> sessions = new ArrayList<>();
+
+		int offset = (page - 1) * RECORDS_PER_PAGE;
+
+		String sql = "SELECT s.*, u.username, u.email, st.name as status_name " + "FROM sessions s "
+				+ "JOIN users u ON s.user_id = u.user_id " + "JOIN status st ON s.status_id = st.status_id "
+				+ "WHERE u.email LIKE ? OR u.username LIKE ? " + "ORDER BY s.created_at DESC " + "LIMIT ? OFFSET ?";
+
+		List<Map<String, Object>> rows = query(sql, "%" + searchTerm + "%", "%" + searchTerm + "%", RECORDS_PER_PAGE,
+				offset);
+
+		for (Map<String, Object> row : rows) {
+			sessions.add(mapResultToSession(row));
+		}
+
+		String countSql = "SELECT COUNT(*) as total FROM sessions s " + "JOIN users u ON s.user_id = u.user_id "
+				+ "WHERE u.email LIKE ? OR u.username LIKE ?";
+
+		Map<String, Object> countResult = queryFirst(countSql, "%" + searchTerm + "%", "%" + searchTerm + "%");
+
+		int totalRecords = ((Number) countResult.get("total")).intValue();
+		int totalPages = (int) Math.ceil(totalRecords * 1.0 / RECORDS_PER_PAGE);
+
+		result.put("sessions", sessions);
+		result.put("totalRecords", totalRecords);
+		result.put("totalPages", totalPages);
+		result.put("currentPage", page);
+
+		return result;
 	}
 
 	public static SessionModel getBySessionName(String sessionName) {
 		try {
-			String sql = "SELECT * FROM sessions WHERE session_name = ? AND status_id = ?";
-			int activeStatusId = new StatusModel().getByName("active");
-			Map<String, Object> result = queryFirst(sql, sessionName, activeStatusId);
+			String sql = "SELECT s.*, u.username, u.email, st.status_name " + "FROM sessions s "
+					+ "JOIN users u ON s.user_id = u.user_id " + "JOIN status st ON s.status_id = st.status_id "
+					+ "WHERE s.session_name = ?";
+
+			Map<String, Object> result = queryFirst(sql, sessionName);
 
 			if (result != null) {
 				return mapResultToSession(result);
 			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
+		} catch (SQLException | ClassNotFoundException e) {
 			e.printStackTrace();
 		}
 		return null;
@@ -133,39 +194,44 @@ public class SessionModel extends DatabaseModel {
 
 	public static SessionModel getActiveSessionByUserId(int userId) {
 		try {
-			String sql = "SELECT * FROM sessions WHERE user_id = ? AND status_id = ? "
-					+ "ORDER BY created_at DESC LIMIT 1";
+			String sql = "SELECT s.*, u.username, u.email, st.status_name " + "FROM sessions s "
+					+ "JOIN users u ON s.user_id = u.user_id " + "JOIN status st ON s.status_id = st.status_id "
+					+ "WHERE s.user_id = ? AND s.status_id = ? " + "ORDER BY s.created_at DESC LIMIT 1";
 
-			int activeStatusId = new StatusModel().getByName("active");
 			Map<String, Object> result = queryFirst(sql, userId, activeStatusId);
 
 			if (result != null) {
 				return mapResultToSession(result);
 			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
+		} catch (SQLException | ClassNotFoundException e) {
 			e.printStackTrace();
 		}
 		return null;
 	}
 
+	public boolean invalidateSession() {
+		return updateStatus("inactive");
+	}
+
 	public boolean isActive() {
 		try {
+			// If we already have the status ID, check it directly
+			if (this.statusId > 0) {
+				return this.statusId == activeStatusId;
+			}
+			
+			// Otherwise, query the database
 			String sql = "SELECT status_id FROM sessions WHERE session_id = ?";
-			Map<String, Object> result = queryFirst(sql, sessionId);
-
+			Map<String, Object> result = queryFirst(sql, this.sessionId);
+	
 			if (result != null) {
-				int activeStatusId = statusModel.getByName("active");
 				return ((Integer) result.get("status_id")) == activeStatusId;
 			}
 			return false;
-		} catch (SQLException e) {
+		} catch (SQLException | ClassNotFoundException e) {
 			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
-			e.printStackTrace();
+			return false;
 		}
-		return false;
 	}
 
 	private String generateSessionId() {
@@ -179,8 +245,64 @@ public class SessionModel extends DatabaseModel {
 		session.setUserId((Integer) result.get("user_id"));
 		session.setSessionName((String) result.get("session_name"));
 		session.setStatusId((Integer) result.get("status_id"));
-		session.setCreatedAt((Timestamp) result.get("created_at"));
-		session.setUpdatedAt((Timestamp) result.get("updated_at"));
+
+		// Fix for LocalDateTime to Timestamp conversion
+		Object createdAtObj = result.get("created_at");
+		if (createdAtObj instanceof LocalDateTime) {
+			session.setCreatedAt(Timestamp.valueOf((LocalDateTime) createdAtObj));
+		} else if (createdAtObj instanceof Timestamp) {
+			session.setCreatedAt((Timestamp) createdAtObj);
+		}
+
+		Object updatedAtObj = result.get("updated_at");
+		if (updatedAtObj instanceof LocalDateTime) {
+			session.setUpdatedAt(Timestamp.valueOf((LocalDateTime) updatedAtObj));
+		} else if (updatedAtObj instanceof Timestamp) {
+			session.setUpdatedAt((Timestamp) updatedAtObj);
+		}
+
+		// Additional fields for listing
+		if (result.containsKey("username")) {
+			session.setUsername((String) result.get("username"));
+		}
+		if (result.containsKey("email")) {
+			session.setEmail((String) result.get("email"));
+		}
+		if (result.containsKey("status_name")) {
+			session.setStatusName((String) result.get("status_name"));
+		}
+
 		return session;
+	}
+
+	public static boolean cleanupInactiveSessions(int olderThanHours) {
+		try {
+			// Update sessions that are older than specified hours to inactive
+			String sql = "UPDATE sessions s "
+					+ "SET s.status_id = (SELECT status_id FROM status WHERE status_name = 'inactive'), "
+					+ "s.updated_at = NOW() " + "WHERE s.created_at < DATE_SUB(NOW(), INTERVAL ? HOUR) "
+					+ "AND s.status_id = (SELECT status_id FROM status WHERE status_name = 'active')";
+
+			return executeUpdate(sql, olderThanHours);
+		} catch (SQLException | ClassNotFoundException e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
+
+	public static Map<String, Object> getSessionStats() throws SQLException, ClassNotFoundException {
+		String sql = "SELECT " + "COUNT(*) as total_sessions, " + "(SELECT COUNT(*) FROM sessions s2 "
+				+ "JOIN status st2 ON s2.status_id = st2.status_id "
+				+ "WHERE st2.status_name = 'active') as active_sessions, " + "COUNT(DISTINCT user_id) as unique_users "
+				+ "FROM sessions s";
+
+		Map<String, Object> result = queryFirst(sql);
+		if (result == null) {
+			result = new HashMap<>();
+			result.put("total_sessions", 0);
+			result.put("active_sessions", 0);
+			result.put("unique_users", 0);
+		}
+		return result;
 	}
 }

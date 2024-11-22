@@ -29,47 +29,19 @@ public class AuthAdmin extends HttpServlet {
 			return;
 		}
 
-		// Check existing session
-		HttpSession session = request.getSession(false);
-		if (session != null && session.getAttribute("adminUser") != null) {
-			String sessionName = (String) session.getAttribute("sessionName");
-			if (sessionName != null) {
-				SessionModel dbSession = SessionModel.getBySessionName(sessionName);
-				if (dbSession != null && dbSession.isActive()) {
-					response.sendRedirect(request.getContextPath() + "/admin/dashboard.jsp");
-					return;
-				}
+		// Check if user is authenticated
+		if (isAuthenticated(request, response)) {
+			// Get the requested page
+			String page = request.getParameter("page");
+			if (page == null || page.isEmpty()) {
+				page = "dashboard";
 			}
-			// Invalid session, clear it
-			session.invalidate();
-		}
 
-		// Check remember-me cookie
-		Cookie[] cookies = request.getCookies();
-		if (cookies != null) {
-			for (Cookie cookie : cookies) {
-				if (cookie.getName().equals("adminRememberMe")) {
-					SessionModel dbSession = SessionModel.getBySessionName(cookie.getValue());
-					if (dbSession != null && dbSession.isActive()) {
-						// Create new session
-						session = request.getSession(true);
-						session.setAttribute("adminUser", "remembered_user");
-						session.setAttribute("adminAuthenticated", true);
-						session.setAttribute("sessionName", dbSession.getSessionName());
-						response.sendRedirect(request.getContextPath() + "/admin/dashboard.jsp");
-						return;
-					} else {
-						// Invalid remember-me cookie, clear it
-						cookie.setMaxAge(0);
-						cookie.setPath("/");
-						response.addCookie(cookie);
-					}
-				}
-			}
+			// Forward to the requested admin page
+			request.getRequestDispatcher("/admin/" + page + ".jsp").forward(request, response);
+		} else {
+			response.sendRedirect(request.getContextPath() + "/admin/login.jsp");
 		}
-
-		// No valid session/cookie, redirect to login
-		response.sendRedirect(request.getContextPath() + "/admin/login.jsp");
 	}
 
 	@Override
@@ -124,6 +96,50 @@ public class AuthAdmin extends HttpServlet {
 			request.setAttribute("error", "An error occurred during login");
 			request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
 		}
+	}
+
+	private boolean isAuthenticated(HttpServletRequest request, HttpServletResponse response) {
+		// First check session
+		HttpSession session = request.getSession(false);
+		if (session != null && session.getAttribute("adminAuthenticated") != null
+				&& (boolean) session.getAttribute("adminAuthenticated")) {
+	
+			// Verify session in database
+			String sessionName = (String) session.getAttribute("sessionName");
+			if (sessionName != null) {
+				SessionModel dbSession = SessionModel.getBySessionName(sessionName);
+				if (dbSession != null && dbSession.isActive()) {
+					return true;
+				}
+			}
+			// Invalid session, clear it
+			session.invalidate();
+		}
+	
+		// If session is not valid, check for remember-me cookie
+		Cookie[] cookies = request.getCookies();
+		if (cookies != null) {
+			for (Cookie cookie : cookies) {
+				if (cookie.getName().equals("adminRememberMe")) {
+					SessionModel dbSession = SessionModel.getBySessionName(cookie.getValue());
+					if (dbSession != null && dbSession.isActive()) {
+						// Valid remember-me cookie found, create new session
+						session = request.getSession(true);
+						session.setAttribute("adminUser", dbSession.getUsername());
+						session.setAttribute("adminAuthenticated", true);
+						session.setAttribute("sessionName", dbSession.getSessionName());
+						return true;
+					} else {
+						// Invalid remember-me cookie, clear it
+						cookie.setMaxAge(0);
+						cookie.setPath("/");
+						response.addCookie(cookie);
+					}
+				}
+			}
+		}
+	
+		return false;
 	}
 
 	private void handleLogout(HttpServletRequest request, HttpServletResponse response) throws IOException {

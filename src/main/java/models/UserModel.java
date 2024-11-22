@@ -14,7 +14,8 @@ public class UserModel extends DatabaseModel {
 	private Timestamp updatedAt;
 
 	private List<RoleModel> roles;
-	private StatusModel statusModel;
+	private static StatusModel statusModel = new StatusModel();
+	private static int activeStatusId = statusModel.getByName("active");
 	private PasswordHasher passwdHash;
 
 	private static final String SECRET_KEY = "your-secret-key";
@@ -27,7 +28,6 @@ public class UserModel extends DatabaseModel {
 		this.userId = userId;
 		this.username = username;
 		this.email = email;
-		this.statusModel = new StatusModel();
 		this.statusId = statusModel.getByName(status);
 		this.passwdHash = new PasswordHasher(SECRET_KEY);
 	}
@@ -187,14 +187,6 @@ public class UserModel extends DatabaseModel {
 		try {
 			System.out.println("Authenticating user: " + username);
 
-			StatusModel statusModel = new StatusModel();
-			Integer activeStatusId = statusModel.getByName("active");
-
-			if (activeStatusId == null) {
-				System.err.println("Could not get active status ID");
-				return null;
-			}
-
 			System.out.println("Active status ID: " + activeStatusId);
 
 			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
@@ -288,8 +280,6 @@ public class UserModel extends DatabaseModel {
 	        PasswordHasher hasher = new PasswordHasher(password, SALT_LENGTH, SECRET_KEY);
 	        String hashedPassword = hasher.hashPassword();
 
-	        // Get the 'active' status ID
-	        int activeStatusId = new StatusModel().getByName("active");
 
 	        // Insert the user into the database
 	        String sql = "INSERT INTO users (username, password, email, status_id) VALUES (?, ?, ?, ?)";
@@ -338,7 +328,6 @@ public class UserModel extends DatabaseModel {
 		try {
 			System.out.println(username + " " + password);
 			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
-			int activeStatusId = new StatusModel().getByName("Active");
 			Map<String, Object> result = queryFirst(sql, username, activeStatusId);
 
 			if (result != null) {

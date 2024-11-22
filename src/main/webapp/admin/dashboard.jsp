@@ -1,5 +1,16 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
+<%@ page import="models.UserModel"%>
+<%@ page import="models.SessionModel"%>
+<%
+String contextPath = request.getContextPath();
+// Security Check
+if (session.getAttribute("adminAuthenticated") == null || !(boolean)session.getAttribute("adminAuthenticated")) {
+    response.sendRedirect(contextPath + "/auth-admin?page=dashboard");
+    return;
+}
+%>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -14,7 +25,7 @@
 </head>
 <body class="bg-gray-100 h-screen overflow-hidden">
 	<!-- Header - Fixed -->
-	<%@ include file="./components/header.html"%>
+	<jsp:include page="./components/header.jsp"/>
 
 	<!-- Main Layout -->
 	<div class="flex main-content">
@@ -51,6 +62,7 @@
 	</div>
 
 	<script>
+        // Initialize Lucide icons
         lucide.createIcons();
 
         // Mobile menu toggle functionality
@@ -59,6 +71,41 @@
 
         menuToggle.addEventListener('click', () => {
             sidebar.classList.toggle('-translate-x-full');
+        });
+
+        function setupSessionTimeout() {
+            const baseUrl = window.location.href.split('?')[0];
+            
+            // Refresh the page every 29 minutes
+            setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    // Only refresh if the page is visible
+                    fetch(baseUrl).then(response => {
+                        if (!response.ok) {
+                            window.location.href = '${pageContext.request.contextPath}/admin/login.jsp';
+                        }
+                    }).catch(() => {
+                        window.location.href = '${pageContext.request.contextPath}/admin/login.jsp';
+                    });
+                }
+            }, 29 * 60 * 1000); // 29 minutes in milliseconds
+        }
+
+        setupSessionTimeout();
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                // When page becomes visible, check session status
+                fetch(window.location.href.split('?')[0])
+                    .then(response => {
+                        if (!response.ok) {
+                            window.location.href = '${pageContext.request.contextPath}/admin/login.jsp';
+                        }
+                    })
+                    .catch(() => {
+                        window.location.href = '${pageContext.request.contextPath}/admin/login.jsp';
+                    });
+            }
         });
     </script>
 </body>

@@ -113,7 +113,7 @@ if (activePage == null)
 			<a href="admin/setting.jsp"
 				class="flex items-center space-x-2 py-2.5 px-4 rounded transition duration-200 <%=activePage.equals("settings") ? "bg-gray-700" : "hover:bg-gray-700"%>">
 				<i data-lucide="settings" class="w-5 h-5"></i> <span>Setting</span>
-			</a> <a href="admin/logout.jsp"
+			</a> <a href="${pageContext.request.contextPath}/auth-admin?action=logout"
 				class="flex items-center space-x-2 py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-red-500">
 				<i data-lucide="log-out" class="w-5 h-5"></i> <span>Logout</span>
 			</a>

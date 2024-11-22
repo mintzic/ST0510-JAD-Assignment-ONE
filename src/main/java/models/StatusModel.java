@@ -36,7 +36,6 @@ public class StatusModel extends DatabaseModel {
 	public Integer getByName(String statusName) {
 		try {
 			String procName = "get_status";
-			System.out.println("Executing get_status Procedure");
 
 			Map<Integer, Integer> outParams = new HashMap<>();
 			outParams.put(2, Types.INTEGER);
@@ -45,7 +44,7 @@ public class StatusModel extends DatabaseModel {
 
 			Object result = results.get(2);
 
-			System.out.println(result);
+			System.out.println("Executing get_status Procedure: " + statusName + " -> " + result);
 			if (result instanceof Number) {
 				return ((Number) result).intValue();
 			}
