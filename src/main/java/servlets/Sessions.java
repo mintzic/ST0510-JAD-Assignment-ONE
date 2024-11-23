@@ -9,11 +9,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import models.SessionModel;
 
-@WebServlet("/TerminateSession")
-public class TerminateSession extends HttpServlet {
+@WebServlet("/sessions")
+public class Sessions extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
-	public TerminateSession() {
+	public Sessions() {
 		super();
 	}
 
