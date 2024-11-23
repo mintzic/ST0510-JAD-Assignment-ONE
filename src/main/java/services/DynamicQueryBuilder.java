@@ -5,40 +5,39 @@ import java.util.*;
 
 /**
  * DynamicQueryBuilder provides utilities for dynamic SQL operations
- * including querying and deleting records with their relations
+ * including querying and deleting records with their relations.
  */
 public class DynamicQueryBuilder {
-    private static final int MAX_JOIN_DEPTH = 3; // Prevent infinite recursive joins
-    private static final boolean DEBUG = true; // Enable/disable debug logging
+    private static final int MAX_JOIN_DEPTH = 3;
+    private static final boolean DEBUG = true;
 
     /**
-     * Builds and executes a dynamic query for a table and its relations
+     * Queries a table and its related tables through foreign key relationships
      * 
      * @param baseTable  The main table to query
-     * @param conditions Optional WHERE conditions as key-value pairs
-     * @param joinDepth  Maximum levels of joins to perform (default is 1)
-     * @return List of result maps containing the query results
+     * @param conditions Optional WHERE conditions
+     * @param joinDepth  Maximum levels of joins to perform
+     * @return List of results with joined data
      */
     public static List<Map<String, Object>> queryWithRelations(String baseTable, Map<String, Object> conditions,
             int joinDepth) {
-        if (joinDepth > MAX_JOIN_DEPTH) {
-            joinDepth = MAX_JOIN_DEPTH;
-        }
-
         try {
-            // Get foreign key relationships
-            List<ForeignKeyInfo> foreignKeys = getForeignKeyRelationships(baseTable, false); // outgoing relationships
+            joinDepth = Math.min(joinDepth, MAX_JOIN_DEPTH);
 
-            // Build the query
-            QueryBuilder builder = new QueryBuilder(baseTable, foreignKeys, joinDepth);
-            String sql = builder.buildQuery(conditions);
+            // Get foreign key relationships
+            List<ForeignKeyInfo> relations = getForeignKeyRelationships(baseTable);
+
+            // Build query
+            StringBuilder sql = new StringBuilder();
+            List<Object> params = new ArrayList<>();
+            buildSelectQuery(sql, params, baseTable, conditions, relations, joinDepth);
 
             if (DEBUG) {
                 System.out.println("Generated SQL: " + sql);
+                System.out.println("Parameters: " + params);
             }
 
-            // Execute the query with the conditions
-            return Database.query(sql, builder.getParameters().toArray());
+            return Database.query(sql.toString(), params.toArray());
 
         } catch (SQLException e) {
             e.printStackTrace();
@@ -46,249 +45,199 @@ public class DynamicQueryBuilder {
         }
     }
 
-    /**
-     * Overloaded method with default join depth of 1
-     */
+    // Overloaded methods for convenience
     public static List<Map<String, Object>> queryWithRelations(String baseTable, Map<String, Object> conditions) {
         return queryWithRelations(baseTable, conditions, 1);
     }
 
-    /**
-     * Overloaded method with no conditions
-     */
     public static List<Map<String, Object>> queryWithRelations(String baseTable) {
         return queryWithRelations(baseTable, new HashMap<>(), 1);
     }
 
     /**
-     * Class to hold foreign key relationship information
-     */
-    private static class ForeignKeyInfo {
-        String table;
-        String column;
-        String referencedTable;
-        String referencedColumn;
-
-        ForeignKeyInfo(String table, String column, String referencedTable, String referencedColumn) {
-            this.table = table;
-            this.column = column;
-            this.referencedTable = referencedTable;
-            this.referencedColumn = referencedColumn;
-        }
-    }
-
-    private static class ForeignKeyRule extends ForeignKeyInfo {
-        String deleteRule;
-
-        ForeignKeyRule(String table, String column, String referencedTable, String referencedColumn,
-                String deleteRule) {
-            super(table, column, referencedTable, referencedColumn);
-            this.deleteRule = deleteRule;
-        }
-    }
-
-    /**
-     * Performs a cascading delete on a table and its dependent records
+     * Deletes a record and its related records based on foreign key constraints
      * 
      * @param tableName  The table to delete from
-     * @param conditions The WHERE conditions for the delete
-     * @return true if the delete was successful
+     * @param conditions The WHERE conditions for identifying records to delete
+     * @return true if deletion was successful
      */
     public static boolean deleteWithRelations(String tableName, Map<String, Object> conditions) {
         try {
-            // Start a transaction
+            // Start transaction
             Database.beginTransaction();
 
             try {
-                // Get tables that have foreign keys to this table
                 List<ForeignKeyRule> rules = getForeignKeyRules(tableName);
 
-                // Build delete statements in correct order
-                List<DeleteStatement> deleteStatements = buildDeleteStatements(tableName, conditions, rules);
-
-                // Execute deletes in reverse order (children first, then parent)
-                for (int i = deleteStatements.size() - 1; i >= 0; i--) {
-                    DeleteStatement stmt = deleteStatements.get(i);
-                    if (DEBUG) {
-                        System.out.println("Executing delete: " + stmt.sql);
-                        System.out.println("Parameters: " + stmt.parameters);
+                if (DEBUG) {
+                    System.out.println("Building delete statements for table: " + tableName);
+                    System.out.println("Found " + rules.size() + " foreign key rules");
+                    for (ForeignKeyRule rule : rules) {
+                        System.out.println("Rule: " + rule.table + " -> " + rule.deleteRule);
                     }
-                    Database.executeInTransaction(stmt.sql, stmt.parameters.toArray());
                 }
 
-                // Commit transaction
-                Database.commitTransaction();
-                return true;
+                // Process NO ACTION/RESTRICT tables first
+                for (ForeignKeyRule rule : rules) {
+                    if ("NO ACTION".equals(rule.deleteRule) || "RESTRICT".equals(rule.deleteRule)) {
+                        String sql = String.format(
+                                "DELETE FROM %s WHERE %s IN (SELECT %s FROM %s WHERE %s)",
+                                rule.table,
+                                rule.column,
+                                rule.referencedColumn,
+                                tableName,
+                                buildWhereClause(conditions));
+                        Database.executeInTransaction(sql, conditions.values().toArray());
+                    }
+                }
+
+                // Process SET NULL tables
+                for (ForeignKeyRule rule : rules) {
+                    if ("SET NULL".equals(rule.deleteRule)) {
+                        String sql = String.format(
+                                "UPDATE %s SET %s = NULL WHERE %s IN (SELECT %s FROM %s WHERE %s)",
+                                rule.table,
+                                rule.column,
+                                rule.column,
+                                rule.referencedColumn,
+                                tableName,
+                                buildWhereClause(conditions));
+                        Database.executeInTransaction(sql, conditions.values().toArray());
+                    }
+                }
+
+                // Delete the main record (CASCADE handled automatically by DB)
+                String sql = String.format("DELETE FROM %s WHERE %s", tableName, buildWhereClause(conditions));
+                boolean success = Database.executeInTransaction(sql, conditions.values().toArray());
+
+                if (DEBUG) {
+                    System.out.println("Executing delete: " + sql);
+                    System.out.println("Parameters: " + conditions.values());
+                }
+
+                // Commit if successful
+                if (success) {
+                    Database.commitTransaction();
+                    return true;
+                } else {
+                    Database.rollbackTransaction();
+                    return false;
+                }
 
             } catch (Exception e) {
-                // Rollback on error
                 Database.rollbackTransaction();
-                e.printStackTrace();
-                return false;
+                throw e;
             }
+
         } catch (Exception e) {
             e.printStackTrace();
             return false;
         }
     }
 
-    private static List<DeleteStatement> buildDeleteStatements(
-            String tableName,
-            Map<String, Object> conditions,
-            List<ForeignKeyRule> rules) throws SQLException {
-
-        List<DeleteStatement> statements = new ArrayList<>();
+    private static void buildSelectQuery(StringBuilder sql, List<Object> params,
+            String baseTable, Map<String, Object> conditions,
+            List<ForeignKeyInfo> relations, int joinDepth) {
         Set<String> processedTables = new HashSet<>();
+        Map<String, String> tableAliases = new HashMap<>();
+        int aliasCounter = 0;
 
-        // Build the main delete statement
-        DeleteStatement mainDelete = new DeleteStatement();
-        mainDelete.sql = buildDeleteSQL(tableName, conditions);
-        mainDelete.parameters.addAll(conditions.values());
-        statements.add(mainDelete);
-        processedTables.add(tableName.toLowerCase());
+        // Start with base table
+        String baseAlias = "t" + aliasCounter++;
+        tableAliases.put(baseTable.toLowerCase(), baseAlias);
+        processedTables.add(baseTable.toLowerCase());
 
-        // Handle dependent tables based on their delete rules
-        for (ForeignKeyRule rule : rules) {
-            if (processedTables.contains(rule.table.toLowerCase())) {
-                continue;
+        // SELECT clause
+        sql.append("SELECT DISTINCT ").append(baseAlias).append(".*");
+
+        // Add columns from joined tables
+        for (ForeignKeyInfo fk : relations) {
+            String refTable = fk.referencedTable.toLowerCase();
+            if (!processedTables.contains(refTable)) {
+                String alias = "t" + aliasCounter++;
+                tableAliases.put(refTable, alias);
+                processedTables.add(refTable);
+                sql.append(", ").append(alias).append(".*");
             }
-
-            switch (rule.deleteRule) {
-                case "CASCADE":
-                    // For CASCADE, we need to delete child records
-                    DeleteStatement childDelete = new DeleteStatement();
-                    childDelete.sql = "DELETE child FROM " + rule.table + " child " +
-                            "INNER JOIN " + tableName + " parent " +
-                            "ON child." + rule.column + " = parent." + rule.referencedColumn + " " +
-                            "WHERE " + buildWhereClause(tableName, conditions);
-                    childDelete.parameters.addAll(conditions.values());
-                    statements.add(childDelete);
-                    break;
-
-                case "SET NULL":
-                    // For SET NULL, we update the foreign key to NULL
-                    DeleteStatement nullUpdate = new DeleteStatement();
-                    nullUpdate.sql = "UPDATE " + rule.table + " child " +
-                            "INNER JOIN " + tableName + " parent " +
-                            "ON child." + rule.column + " = parent." + rule.referencedColumn + " " +
-                            "SET child." + rule.column + " = NULL " +
-                            "WHERE " + buildWhereClause(tableName, conditions);
-                    nullUpdate.parameters.addAll(conditions.values());
-                    statements.add(nullUpdate);
-                    break;
-
-                case "RESTRICT":
-                case "NO ACTION":
-                    // These will be handled by MySQL's foreign key constraints
-                    break;
-            }
-
-            processedTables.add(rule.table.toLowerCase());
         }
 
-        return statements;
-    }
+        // FROM clause
+        sql.append(" FROM ").append(baseTable).append(" ").append(baseAlias);
 
-    private static String buildDeleteSQL(String tableName, Map<String, Object> conditions) {
-        StringBuilder sql = new StringBuilder("DELETE FROM ").append(tableName);
+        // JOIN clauses
+        buildJoins(sql, relations, tableAliases, baseAlias, processedTables, joinDepth);
 
+        // WHERE clause
         if (!conditions.isEmpty()) {
-            sql.append(" WHERE ").append(buildWhereClause(tableName, conditions));
+            sql.append(" WHERE ");
+            buildWhereClauseWithParams(sql, params, conditions, baseAlias);
         }
-
-        return sql.toString();
     }
 
-    private static String buildWhereClause(String tableName, Map<String, Object> conditions) {
-        List<String> whereClauses = new ArrayList<>();
-        for (String key : conditions.keySet()) {
-            whereClauses.add(tableName + "." + key + " = ?");
+    private static void buildJoins(StringBuilder sql, List<ForeignKeyInfo> relations,
+            Map<String, String> tableAliases, String parentAlias,
+            Set<String> processedTables, int depth) {
+        if (depth <= 0)
+            return;
+
+        for (ForeignKeyInfo fk : relations) {
+            String refTable = fk.referencedTable.toLowerCase();
+            if (!processedTables.contains(refTable)) {
+                String alias = tableAliases.get(refTable);
+                sql.append(" LEFT JOIN ")
+                        .append(fk.referencedTable).append(" ").append(alias)
+                        .append(" ON ").append(parentAlias).append(".").append(fk.column)
+                        .append(" = ").append(alias).append(".").append(fk.referencedColumn);
+                processedTables.add(refTable);
+            }
         }
-        return String.join(" AND ", whereClauses);
     }
 
-    private static class DeleteStatement {
-        String sql;
-        List<Object> parameters = new ArrayList<>();
-    }
-
-    /**
-     * Get foreign key relationships for a table
-     */
-    private static List<ForeignKeyInfo> getForeignKeyRelationships(String tableName, boolean incoming)
-            throws SQLException {
-        List<ForeignKeyInfo> relationships = new ArrayList<>();
-
-        String sql;
-        if (incoming) {
-            // Get tables that reference this table (for cascading delete)
-            sql = """
-                        SELECT
-                            TABLE_NAME,
-                            COLUMN_NAME,
-                            REFERENCED_TABLE_NAME,
-                            REFERENCED_COLUMN_NAME
-                        FROM
-                            INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-                        WHERE
-                            REFERENCED_TABLE_SCHEMA = DATABASE()
-                            AND REFERENCED_TABLE_NAME = ?
-                            AND TABLE_NAME != REFERENCED_TABLE_NAME
-                    """;
-        } else {
-            // Get tables that this table references (for joins)
-            sql = """
-                        SELECT
-                            TABLE_NAME,
-                            COLUMN_NAME,
-                            REFERENCED_TABLE_NAME,
-                            REFERENCED_COLUMN_NAME
-                        FROM
-                            INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-                        WHERE
-                            REFERENCED_TABLE_SCHEMA = DATABASE()
-                            AND TABLE_NAME = ?
-                            AND REFERENCED_TABLE_NAME IS NOT NULL
-                    """;
-        }
+    private static List<ForeignKeyInfo> getForeignKeyRelationships(String tableName) throws SQLException {
+        String sql = """
+                    SELECT
+                        TABLE_NAME,
+                        COLUMN_NAME,
+                        REFERENCED_TABLE_NAME,
+                        REFERENCED_COLUMN_NAME
+                    FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+                    WHERE TABLE_SCHEMA = DATABASE()
+                        AND TABLE_NAME = ?
+                        AND REFERENCED_TABLE_NAME IS NOT NULL
+                """;
 
         List<Map<String, Object>> results = Database.query(sql, tableName);
+        List<ForeignKeyInfo> relations = new ArrayList<>();
 
         for (Map<String, Object> row : results) {
-            relationships.add(new ForeignKeyInfo(
+            relations.add(new ForeignKeyInfo(
                     (String) row.get("TABLE_NAME"),
                     (String) row.get("COLUMN_NAME"),
                     (String) row.get("REFERENCED_TABLE_NAME"),
                     (String) row.get("REFERENCED_COLUMN_NAME")));
         }
 
-        return relationships;
+        return relations;
     }
 
-    /**
-     * Get foreign key constraints with their delete rules
-     */
     private static List<ForeignKeyRule> getForeignKeyRules(String tableName) throws SQLException {
-        List<ForeignKeyRule> rules = new ArrayList<>();
-
         String sql = """
                     SELECT
-                        i.TABLE_NAME,
-                        i.COLUMN_NAME,
-                        i.REFERENCED_TABLE_NAME,
-                        i.REFERENCED_COLUMN_NAME,
+                        k.TABLE_NAME,
+                        k.COLUMN_NAME,
+                        k.REFERENCED_TABLE_NAME,
+                        k.REFERENCED_COLUMN_NAME,
                         r.DELETE_RULE
-                    FROM
-                        INFORMATION_SCHEMA.KEY_COLUMN_USAGE i
-                        JOIN INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS r
-                            ON i.CONSTRAINT_NAME = r.CONSTRAINT_NAME
-                            AND i.TABLE_SCHEMA = r.CONSTRAINT_SCHEMA
-                    WHERE
-                        i.TABLE_SCHEMA = DATABASE()
-                        AND i.REFERENCED_TABLE_NAME = ?
+                    FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE k
+                    JOIN INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS r
+                        ON k.CONSTRAINT_NAME = r.CONSTRAINT_NAME
+                        AND k.TABLE_SCHEMA = r.CONSTRAINT_SCHEMA
+                    WHERE k.TABLE_SCHEMA = DATABASE()
+                        AND k.REFERENCED_TABLE_NAME = ?
                 """;
 
         List<Map<String, Object>> results = Database.query(sql, tableName);
+        List<ForeignKeyRule> rules = new ArrayList<>();
 
         for (Map<String, Object> row : results) {
             rules.add(new ForeignKeyRule(
@@ -302,92 +251,45 @@ public class DynamicQueryBuilder {
         return rules;
     }
 
-    /**
-     * Helper class to build the dynamic SQL query
-     */
-    private static class QueryBuilder {
-        private final String baseTable;
-        private final List<ForeignKeyInfo> foreignKeys;
-        private final int maxDepth;
-        private final Set<String> joinedTables;
-        private final List<Object> parameters;
-        private int tableCounter;
-
-        QueryBuilder(String baseTable, List<ForeignKeyInfo> foreignKeys, int maxDepth) {
-            this.baseTable = baseTable;
-            this.foreignKeys = foreignKeys;
-            this.maxDepth = maxDepth;
-            this.joinedTables = new HashSet<>();
-            this.parameters = new ArrayList<>();
-            this.tableCounter = 0;
+    private static String buildWhereClause(Map<String, Object> conditions) {
+        List<String> clauses = new ArrayList<>();
+        for (String key : conditions.keySet()) {
+            clauses.add(key + " = ?");
         }
+        return String.join(" AND ", clauses);
+    }
 
-        String buildQuery(Map<String, Object> conditions) {
-            StringBuilder sql = new StringBuilder();
-
-            // Start SELECT clause
-            sql.append("SELECT DISTINCT ");
-
-            // Add base table columns
-            String baseAlias = "t0";
-            sql.append(baseAlias).append(".* ");
-
-            // Build FROM clause
-            sql.append("FROM ").append(baseTable).append(" ").append(baseAlias).append(" ");
-
-            // Add LEFT JOINs recursively
-            joinedTables.add(baseTable.toLowerCase());
-            addJoins(sql, baseAlias, foreignKeys, 1);
-
-            // Add WHERE clause if conditions exist
-            if (!conditions.isEmpty()) {
-                sql.append("WHERE ");
-                List<String> whereConditions = new ArrayList<>();
-
-                for (Map.Entry<String, Object> condition : conditions.entrySet()) {
-                    whereConditions.add(baseAlias + "." + condition.getKey() + " = ?");
-                    parameters.add(condition.getValue());
-                }
-
-                sql.append(String.join(" AND ", whereConditions));
-            }
-
-            return sql.toString();
+    private static void buildWhereClauseWithParams(StringBuilder sql, List<Object> params,
+            Map<String, Object> conditions, String tableAlias) {
+        List<String> clauses = new ArrayList<>();
+        for (Map.Entry<String, Object> entry : conditions.entrySet()) {
+            clauses.add(tableAlias + "." + entry.getKey() + " = ?");
+            params.add(entry.getValue());
         }
+        sql.append(String.join(" AND ", clauses));
+    }
 
-        private void addJoins(StringBuilder sql, String parentAlias, List<ForeignKeyInfo> keys, int depth) {
-            if (depth > maxDepth)
-                return;
+    private static class ForeignKeyInfo {
+        final String table;
+        final String column;
+        final String referencedTable;
+        final String referencedColumn;
 
-            for (ForeignKeyInfo fk : keys) {
-                // Skip if we've already joined this table
-                if (joinedTables.contains(fk.referencedTable.toLowerCase()))
-                    continue;
-
-                tableCounter++;
-                String alias = "t" + tableCounter;
-
-                // Add LEFT JOIN
-                sql.append("LEFT JOIN ")
-                        .append(fk.referencedTable).append(" ").append(alias)
-                        .append(" ON ").append(parentAlias).append(".").append(fk.column)
-                        .append(" = ").append(alias).append(".").append(fk.referencedColumn)
-                        .append(" ");
-
-                joinedTables.add(fk.referencedTable.toLowerCase());
-
-                // Recursively get foreign keys for the joined table
-                try {
-                    List<ForeignKeyInfo> nextKeys = getForeignKeyRelationships(fk.referencedTable, false);
-                    addJoins(sql, alias, nextKeys, depth + 1);
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-            }
+        ForeignKeyInfo(String table, String column, String referencedTable, String referencedColumn) {
+            this.table = table;
+            this.column = column;
+            this.referencedTable = referencedTable;
+            this.referencedColumn = referencedColumn;
         }
+    }
 
-        List<Object> getParameters() {
-            return parameters;
+    private static class ForeignKeyRule extends ForeignKeyInfo {
+        final String deleteRule;
+
+        ForeignKeyRule(String table, String column, String referencedTable,
+                String referencedColumn, String deleteRule) {
+            super(table, column, referencedTable, referencedColumn);
+            this.deleteRule = deleteRule;
         }
     }
 }
