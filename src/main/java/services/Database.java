@@ -7,6 +7,7 @@ public class Database {
 	private static final Config config = Config.getInstance();
 	private static final String DATABASE_URL = config.getProperty("DATABASE_URL");
 	private static final int MAX_POOL_SIZE = 10;
+	private static final ThreadLocal<Connection> currentTransaction = new ThreadLocal<>();
 
 	// Connection pool
 	private static final Queue<Connection> connectionPool = new LinkedList<>();
@@ -17,6 +18,79 @@ public class Database {
 			Class.forName("com.mysql.cj.jdbc.Driver");
 		} catch (ClassNotFoundException e) {
 			throw new RuntimeException("MySQL Driver not found", e);
+		}
+	}
+
+	// Transaction Management
+	public static Connection beginTransaction() throws SQLException {
+		Connection conn = currentTransaction.get();
+		if (conn == null || conn.isClosed()) {
+			conn = getConnection();
+			conn.setAutoCommit(false);
+			currentTransaction.set(conn);
+		}
+		return conn;
+	}
+
+	public static void commitTransaction() throws SQLException {
+		Connection conn = currentTransaction.get();
+		if (conn != null) {
+			try {
+				conn.commit();
+			} finally {
+				cleanupTransaction(conn);
+			}
+		}
+	}
+
+	public static void rollbackTransaction() throws SQLException {
+		Connection conn = currentTransaction.get();
+		if (conn != null) {
+			try {
+				conn.rollback();
+			} finally {
+				cleanupTransaction(conn);
+			}
+		}
+	}
+
+	private static void cleanupTransaction(Connection conn) throws SQLException {
+		try {
+			conn.setAutoCommit(true);
+			releaseConnection(conn);
+		} finally {
+			currentTransaction.remove();
+		}
+	}
+
+	// Transactional Operations
+	public static boolean executeInTransaction(String sql, Object... params) throws SQLException {
+		Connection conn = currentTransaction.get();
+		if (conn == null) {
+			throw new SQLException("No active transaction");
+		}
+
+		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+			setParameters(pstmt, params);
+			return pstmt.executeUpdate() > 0;
+		}
+	}
+
+	public static Map<String, Object> queryOneInTransaction(String sql, Object... params) throws SQLException {
+		List<Map<String, Object>> results = queryInTransaction(sql, params);
+		return results.isEmpty() ? null : results.get(0);
+	}
+
+	public static List<Map<String, Object>> queryInTransaction(String sql, Object... params) throws SQLException {
+		Connection conn = currentTransaction.get();
+		if (conn == null) {
+			throw new SQLException("No active transaction");
+		}
+
+		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+			setParameters(pstmt, params);
+			ResultSet rs = pstmt.executeQuery();
+			return mapResultSet(rs);
 		}
 	}
 
@@ -258,20 +332,20 @@ public class Database {
 		}
 
 		return switch (type.getName()) {
-		case "java.lang.String" -> Types.VARCHAR;
-		case "java.lang.Integer" -> Types.INTEGER;
-		case "java.lang.Long" -> Types.BIGINT;
-		case "java.lang.Double" -> Types.DOUBLE;
-		case "java.lang.Boolean" -> Types.BOOLEAN;
-		case "java.util.Date" -> Types.DATE;
-		case "java.sql.Timestamp" -> Types.TIMESTAMP;
-		case "java.sql.Time" -> Types.TIME;
-		case "java.math.BigDecimal" -> Types.DECIMAL;
-		case "java.sql.Blob" -> Types.BLOB;
-		case "java.sql.Clob" -> Types.CLOB;
-		case "java.sql.Array" -> Types.ARRAY;
-		case "java.util.UUID" -> Types.OTHER;
-		default -> Types.OTHER;
+			case "java.lang.String" -> Types.VARCHAR;
+			case "java.lang.Integer" -> Types.INTEGER;
+			case "java.lang.Long" -> Types.BIGINT;
+			case "java.lang.Double" -> Types.DOUBLE;
+			case "java.lang.Boolean" -> Types.BOOLEAN;
+			case "java.util.Date" -> Types.DATE;
+			case "java.sql.Timestamp" -> Types.TIMESTAMP;
+			case "java.sql.Time" -> Types.TIME;
+			case "java.math.BigDecimal" -> Types.DECIMAL;
+			case "java.sql.Blob" -> Types.BLOB;
+			case "java.sql.Clob" -> Types.CLOB;
+			case "java.sql.Array" -> Types.ARRAY;
+			case "java.util.UUID" -> Types.OTHER;
+			default -> Types.OTHER;
 		};
 	}
 }
