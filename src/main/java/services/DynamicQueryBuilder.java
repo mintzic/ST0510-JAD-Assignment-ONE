@@ -138,34 +138,33 @@ public class DynamicQueryBuilder {
     private static void buildSelectQuery(StringBuilder sql, List<Object> params,
             String baseTable, Map<String, Object> conditions,
             List<ForeignKeyInfo> relations, int joinDepth) {
-        Set<String> processedTables = new HashSet<>();
+
+        if (relations.isEmpty()) {
+            // If no relations, do a simple query
+            sql.append("SELECT * FROM ").append(baseTable);
+            if (!conditions.isEmpty()) {
+                sql.append(" WHERE ").append(buildWhereClause(conditions));
+                params.addAll(conditions.values());
+            }
+            return;
+        }
+
         Map<String, String> tableAliases = new HashMap<>();
+        Set<String> processedTables = new HashSet<>();
         int aliasCounter = 0;
 
         // Start with base table
         String baseAlias = "t" + aliasCounter++;
         tableAliases.put(baseTable.toLowerCase(), baseAlias);
-        processedTables.add(baseTable.toLowerCase());
 
         // SELECT clause
         sql.append("SELECT DISTINCT ").append(baseAlias).append(".*");
 
-        // Add columns from joined tables
-        for (ForeignKeyInfo fk : relations) {
-            String refTable = fk.referencedTable.toLowerCase();
-            if (!processedTables.contains(refTable)) {
-                String alias = "t" + aliasCounter++;
-                tableAliases.put(refTable, alias);
-                processedTables.add(refTable);
-                sql.append(", ").append(alias).append(".*");
-            }
-        }
-
         // FROM clause
         sql.append(" FROM ").append(baseTable).append(" ").append(baseAlias);
 
-        // JOIN clauses
-        buildJoins(sql, relations, tableAliases, baseAlias, processedTables, joinDepth);
+        // Process joins recursively
+        processJoins(sql, relations, tableAliases, baseAlias, processedTables, aliasCounter, joinDepth);
 
         // WHERE clause
         if (!conditions.isEmpty()) {
@@ -174,21 +173,40 @@ public class DynamicQueryBuilder {
         }
     }
 
-    private static void buildJoins(StringBuilder sql, List<ForeignKeyInfo> relations,
+    private static void processJoins(StringBuilder sql, List<ForeignKeyInfo> relations,
             Map<String, String> tableAliases, String parentAlias,
-            Set<String> processedTables, int depth) {
+            Set<String> processedTables, int aliasCounter, int depth) {
+
         if (depth <= 0)
             return;
 
         for (ForeignKeyInfo fk : relations) {
             String refTable = fk.referencedTable.toLowerCase();
+
+            // Only process if we haven't joined this table yet
             if (!processedTables.contains(refTable)) {
-                String alias = tableAliases.get(refTable);
+                String alias = "t" + aliasCounter++;
+                tableAliases.put(refTable, alias);
+                processedTables.add(refTable);
+
+                // Add JOIN clause
                 sql.append(" LEFT JOIN ")
                         .append(fk.referencedTable).append(" ").append(alias)
                         .append(" ON ").append(parentAlias).append(".").append(fk.column)
                         .append(" = ").append(alias).append(".").append(fk.referencedColumn);
-                processedTables.add(refTable);
+
+                // Add columns from joined table
+                sql.append(" ");
+
+                // Get next level relations if within depth limit
+                try {
+                    if (depth > 1) {
+                        List<ForeignKeyInfo> nextRelations = getForeignKeyRelationships(fk.referencedTable);
+                        processJoins(sql, nextRelations, tableAliases, alias, processedTables, aliasCounter, depth - 1);
+                    }
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
             }
         }
     }
