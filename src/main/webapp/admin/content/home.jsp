@@ -1,8 +1,22 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 <%@ page import="java.util.*"%>
-<%@ page import="java.sql.Timestamp"%>
+<%@ page import="java.time.format.DateTimeFormatter"%>
+<%@ page import="java.time.LocalDateTime"%>
 <%@ page import="services.Database"%>
+
+<%!
+private String formatDateTime(Object dateTime) {
+    if (dateTime == null) return "";
+    
+    if (dateTime instanceof LocalDateTime) {
+        LocalDateTime localDateTime = (LocalDateTime) dateTime;
+        return localDateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    }
+    return dateTime.toString();
+}
+%>
+
 <%
 // Get dashboard stats
 Map<String, Object> stats = new HashMap<>();
@@ -71,20 +85,11 @@ try {
 					</thead>
 					<tbody class="bg-white divide-y divide-gray-200">
 						<%
-						java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("MMM dd, yyyy HH:mm:ss");
 						for (Map<String, Object> activity : recentActivities) {
-							// Safely handle date conversion
-							String formattedDate = "";
-							Object createdAt = activity.get("created_at");
-							if (createdAt instanceof java.sql.Timestamp) {
-								formattedDate = dateFormat.format(new Date(((Timestamp) createdAt).getTime()));
-							} else if (createdAt instanceof Date) {
-								formattedDate = dateFormat.format((Date) createdAt);
-							}
 						%>
 						<tr>
 							<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-								<%=formattedDate%>
+								<%=formatDateTime(activity.get("created_at"))%>
 							</td>
 							<td class="px-6 py-4 whitespace-nowrap">
 								<div class="flex items-center">
