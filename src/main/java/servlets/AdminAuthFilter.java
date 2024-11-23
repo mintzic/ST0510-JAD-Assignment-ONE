@@ -1,5 +1,7 @@
 package servlets;
 
+import java.io.IOException;
+
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.FilterConfig;
@@ -12,9 +14,8 @@ import jakarta.servlet.http.HttpFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import services.Database;
-import java.io.IOException;
-import java.util.Map;
+import models.SessionModel;
+import models.UserModel;
 
 /**
  * Servlet Filter implementation class AdminAuthFilter
@@ -81,16 +82,8 @@ public class AdminAuthFilter extends HttpFilter implements Filter {
 				&& (boolean) session.getAttribute("adminAuthenticated")) {
 
 			String sessionName = (String) session.getAttribute("sessionName");
-			if (sessionName != null) {
-				try {
-					// Verify session in database
-					String sql = "SELECT s.session_id FROM sessions s "
-							+ "WHERE s.session_name = ? AND s.status_id = 1";
-					Map<String, Object> result = Database.queryOne(sql, sessionName);
-					return result != null;
-				} catch (Exception e) {
-					e.printStackTrace();
-				}
+			if (SessionModel.validate(sessionName)) {
+				return true;
 			}
 			// Invalid session, clear it
 			session.invalidate();
@@ -107,29 +100,21 @@ public class AdminAuthFilter extends HttpFilter implements Filter {
 			for (Cookie cookie : cookies) {
 				if ("adminRememberMe".equals(cookie.getName())) {
 					String sessionName = cookie.getValue();
-					try {
-						String sql = "SELECT s.*, u.username " + "FROM sessions s "
-								+ "JOIN users u ON s.user_id = u.user_id "
-								+ "WHERE s.session_name = ? AND s.status_id = 1";
+					UserModel user = UserModel.getUserBySessionName(sessionName);
 
-						Map<String, Object> result = Database.queryOne(sql, sessionName);
-
-						if (result != null) {
-							// Create new session
-							HttpSession session = request.getSession(true);
-							session.setAttribute("adminUser", result.get("username"));
-							session.setAttribute("adminAuthenticated", true);
-							session.setAttribute("sessionName", sessionName);
-							session.setMaxInactiveInterval(30 * 60); // 30 minutes
-							return true;
-						} else {
-							// Invalid remember-me cookie, clear it
-							cookie.setMaxAge(0);
-							cookie.setPath("/");
-							response.addCookie(cookie);
-						}
-					} catch (Exception e) {
-						e.printStackTrace();
+					if (user != null) {
+						// Create new session
+						HttpSession session = request.getSession(true);
+						session.setAttribute("adminUser", user.getUsername());
+						session.setAttribute("adminAuthenticated", true);
+						session.setAttribute("sessionName", sessionName);
+						session.setMaxInactiveInterval(30 * 60); // 30 minutes
+						return true;
+					} else {
+						// Invalid remember-me cookie, clear it
+						cookie.setMaxAge(0);
+						cookie.setPath("/");
+						response.addCookie(cookie);
 					}
 				}
 			}
