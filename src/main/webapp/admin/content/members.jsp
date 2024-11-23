@@ -1,11 +1,13 @@
+<%@page import="models.StatusModel"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 <%@ page import="java.util.*"%>
-<%@ page import="java.sql.Timestamp"%>
+<%@ page import="java.time.LocalDateTime"%>
 <%@ page import="services.Database"%>
 <%@ page import="java.text.SimpleDateFormat"%>
 <%@ page import="java.time.format.DateTimeFormatter"%>
 <%@ page import="java.time.LocalDateTime"%>
+<%@ page import="models.UserModel"%>
 
 <%!
 private String formatDateTime(Object dateTime) {
@@ -45,57 +47,19 @@ try {
 		sortOrder = request.getParameter("order").toUpperCase();
 	}
 
-	// Build the SQL query with filters and sorting
-	StringBuilder sqlBuilder = new StringBuilder();
-	sqlBuilder.append("SELECT u.*, s.status_name FROM users u ").append("JOIN status s ON u.status_id = s.status_id ")
-	.append("WHERE (u.email LIKE ? OR u.username LIKE ?) ");
-
-	if (!statusFilter.isEmpty()) {
-		sqlBuilder.append("AND s.status_name = ? ");
-	}
-
-	sqlBuilder.append("ORDER BY u.").append(sortBy).append(" ").append(sortOrder).append(" LIMIT ? OFFSET ?");
-
-	// Create parameter list
-	List<Object> params = new ArrayList<>();
-	params.add("%" + searchTerm + "%");
-	params.add("%" + searchTerm + "%");
-	if (!statusFilter.isEmpty()) {
-		params.add(statusFilter);
-	}
-	params.add(pageSize);
-	params.add((currentPage - 1) * pageSize);
-
 	// Execute query
-	List<Map<String, Object>> members = Database.query(sqlBuilder.toString(), params.toArray());
+	List<Map<String, Object>> members = UserModel.paginate(currentPage, searchTerm, statusFilter, sortBy, sortOrder, pageSize);
 
-	// Get total count for pagination
-	StringBuilder countSql = new StringBuilder();
-	countSql.append("SELECT COUNT(*) as total FROM users u ").append("JOIN status s ON u.status_id = s.status_id ")
-	.append("WHERE (u.email LIKE ? OR u.username LIKE ?) ");
-
-	if (!statusFilter.isEmpty()) {
-		countSql.append("AND s.status_name = ?");
-	}
-
-	params = new ArrayList<>();
-	params.add("%" + searchTerm + "%");
-	params.add("%" + searchTerm + "%");
-	if (!statusFilter.isEmpty()) {
-		params.add(statusFilter);
-	}
-
-	Map<String, Object> countResult = Database.queryOne(countSql.toString(), params.toArray());
+	Map<String, Object> countResult = UserModel.paginateCount(searchTerm, statusFilter);
 
 	int totalRecords = ((Number) countResult.get("total")).intValue();
 	int totalPages = (int) Math.ceil(totalRecords * 1.0 / pageSize);
 
 	// Get status list for filter
-	List<Map<String, Object>> statusList = Database
-	.query("SELECT st.* FROM status st JOIN users u ON u.status_id = st.status_id " + 
-			"JOIN user_roles_permissions urp ON urp.user_id = u.user_id " +
-			"JOIN roles r ON r.role_id = urp.role_id " +
-			"WHERE role_name = 'Customer' ORDER BY status_id");
+	ArrayList<String> roles = new ArrayList<>();
+	roles.add("Admin");
+	roles.add("Customer");
+	List<Map<String, Object>> statusList = StatusModel.getStatusListFilter(roles);
 			
 	String message = request.getParameter("message");
 	String error = request.getParameter("error");
@@ -316,25 +280,26 @@ if (message != null || error != null) {
     <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
         <h3 class="text-lg font-medium text-gray-900 mb-4">Edit Member</h3>
         <%
-        Map<String, Object> editMember = (Map<String, Object>)request.getAttribute("editMember");
+        List<Map<String, Object>> editMember = (List<Map<String, Object>>)request.getAttribute("editMember");
         if (editMember != null) {
+			for (Map<String, Object> member : editMember) {
         %>
         <form id="editForm" method="POST" 
-            action="${pageContext.request.contextPath}/MemberServlet" class="space-y-4">
+            action="${pageContext.request.contextPath}/members" class="space-y-4">
             <input type="hidden" name="action" value="update">
-            <input type="hidden" name="userId" value="<%=editMember.get("user_id")%>">
+            <input type="hidden" name="userId" value="<%=member.get("user_id")%>">
 
             <div>
                 <label class="block text-sm font-medium text-gray-700">Username</label>
                 <input type="text" name="username" 
-                    value="<%=editMember.get("username")%>"
+                    value="<%=member.get("username")%>"
                     class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500">
             </div>
 
             <div>
                 <label class="block text-sm font-medium text-gray-700">Email</label>
                 <input type="email" name="email" 
-                    value="<%=editMember.get("email")%>"
+                    value="<%=member.get("email")%>"
                     class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500">
             </div>
 
@@ -344,10 +309,10 @@ if (message != null || error != null) {
                     class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500">
                     <% for (Map<String, Object> status : statusList) { %>
                     <option value="<%=status.get("status_name")%>" 
-                        <%=status.get("status_name").equals(editMember.get("status_name")) ? "selected" : ""%>>
+                        <%=status.get("status_name").equals(member.get("status_name")) ? "selected" : ""%>>
                         <%=status.get("status_name")%>
                     </option>
-                    <% } %>
+                    <% }} %>
                 </select>
             </div>
 
@@ -378,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Show edit modal function
     window.showEditModal = function(userId) {
-        window.location.href = '../MemberServlet?action=get&userId=' + userId;
+        window.location.href = '../members?action=get&userId=' + userId;
     }
     
  	// Modal elements
@@ -416,7 +381,7 @@ function confirmBanMember(userId) {
         'Ban Member',
         'Are you sure you want to ban this member?',
         () => {
-            window.location.href = '../MemberServlet?action=ban&userId=' + userId;
+            window.location.href = '../members?action=ban&userId=' + userId;
         }
     );
 }
@@ -426,7 +391,7 @@ function confirmDeleteMember(userId) {
         'Delete Member',
         'Are you sure you want to delete this member? This action cannot be undone.',
         () => {
-            window.location.href = '../MemberServlet?action=delete&userId=' + userId;
+            window.location.href = '../members?action=delete&userId=' + userId;
         }
     );
 }
