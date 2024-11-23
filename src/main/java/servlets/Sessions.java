@@ -25,7 +25,7 @@ public class Sessions extends HttpServlet {
 			if ("terminate".equals(action)) {
 				String sessionId = request.getParameter("sessionId");
 				if (sessionId != null && !sessionId.isEmpty()) {
-					boolean success = SessionModel.invalidate(sessionId);
+					boolean success = SessionModel.invalidate(Integer.parseInt(sessionId));
 
 					if (success) {
 						response.sendRedirect(request.getContextPath()
