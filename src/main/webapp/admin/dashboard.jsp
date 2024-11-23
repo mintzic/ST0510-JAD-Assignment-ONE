@@ -25,7 +25,7 @@ request.setAttribute("activePage", contentPage);
 <!-- CDN -->
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-<link rel="stylesheet" href="./assets/css/dashboard.css" />
+<link rel="stylesheet" href="<%= request.getContextPath() %>/admin/assets/css/dashboard.css" />
 </head>
 <body class="bg-gray-100 h-screen overflow-hidden">
 	<!-- Header -->
