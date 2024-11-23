@@ -1,13 +1,17 @@
 package servlets;
 
+import java.io.IOException;
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.*;
-import services.Database;
-import services.PasswordHasher;
-import java.io.IOException;
-import java.sql.*;
-import java.util.*;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import models.SessionModel;
+import models.StatusModel;
+import models.UserModel;
 
 @WebServlet("/auth-admin")
 public class AuthAdmin extends HttpServlet {
@@ -42,28 +46,18 @@ public class AuthAdmin extends HttpServlet {
 				return;
 			}
 
-			// Your existing authentication code remains the same...
-			String sql = """
-					SELECT r.*, u.* FROM roles r
-					JOIN user_roles_permissions urp ON r.role_id = urp.role_id
-					JOIN users u ON urp.user_id = u.user_id
-					WHERE u.username = ? AND role_name = ?
-					""";
-			Map<String, Object> user = Database.queryOne(sql, username, "Admin");
+			UserModel user = UserModel.consoleLogin(username, password);
 			// Get the user's status
-			Integer statusId = getStatus("active");
+			Integer statusId = StatusModel.create("Active").getStatusId();
 
-			if (user != null && PasswordHasher.verifyPassword(password, (String) user.get("password"))) {
+			if (user != null && statusId != null) {
 				// Create database session
-				String sessionName = UUID.randomUUID().toString();
-				sql = "INSERT INTO sessions (user_id, session_name, status_id) VALUES (?, ?, ?)";
+				String sessionName = SessionModel.create(user.getUserId(), statusId).getSessionName();
 
-				int sessionId = Database.insert(sql, user.get("user_id"), sessionName, statusId);
-
-				if (sessionId > 0) {
+				if (sessionName != null) {
 					// Create HTTP session
 					HttpSession session = request.getSession(true);
-					session.setAttribute("adminUser", user.get("username"));
+					session.setAttribute("adminUser", user.getUsername());
 					session.setAttribute("adminAuthenticated", true);
 					session.setAttribute("sessionName", sessionName);
 					session.setMaxInactiveInterval(30 * 60); // 30 minutes
@@ -96,9 +90,7 @@ public class AuthAdmin extends HttpServlet {
 		if (session != null) {
 			String sessionName = (String) session.getAttribute("sessionName");
 			if (sessionName != null) {
-				// Invalidate database session
-				String sql = "UPDATE sessions SET status_id = 2 WHERE session_name = ?";
-				Database.update(sql, sessionName);
+				SessionModel.invalidate(sessionName);
 			}
 			session.invalidate();
 		}
@@ -129,22 +121,5 @@ public class AuthAdmin extends HttpServlet {
 			throws ServletException, IOException {
 		request.setAttribute("error", message);
 		request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
-	}
-
-	private Integer getStatus(String statusName) {
-
-		String procName = "get_status";
-
-		Map<Integer, Integer> outParams = new HashMap<>();
-		outParams.put(2, Types.INTEGER);
-
-		Map<Integer, Object> results = Database.executeStoredProcedureWithOutput(procName, outParams, statusName);
-
-		Object result = results.get(2);
-		if (result instanceof Number) {
-			return ((Number) result).intValue();
-		}
-
-		return null;
 	}
 }
