@@ -37,8 +37,9 @@ public class ProcessFeedback extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         try {    
-            // Get userId (using hardcoded for testing like in CartUser)
-            int userId = 1;
+	        // Get userId from session
+	        HttpSession session = request.getSession();
+	        Integer userId = (Integer) session.getAttribute("userId");
             
             // Get basic parameters
             int bookingId = Integer.parseInt(request.getParameter("bookingId"));
