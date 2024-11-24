@@ -60,18 +60,18 @@ public class Services extends HttpServlet {
 
 		try {
 			switch (action) {
-				case "update":
-					updateService(request, response);
-					break;
-				case "create":
-					createService(request, response);
-					break;
-				case "deleteAsset":
-					deleteAsset(request, response);
-					break;
-				default:
-					response.sendRedirect(
-							request.getContextPath() + "/admin/dashboard.jsp?page=services&error=Invalid action");
+			case "update":
+				updateService(request, response);
+				break;
+			case "create":
+				createService(request, response);
+				break;
+			case "deleteAsset":
+				deleteAsset(request, response);
+				break;
+			default:
+				response.sendRedirect(
+						request.getContextPath() + "/admin/dashboard.jsp?page=services&error=Invalid action");
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
