@@ -1,15 +1,15 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 <%
+Boolean editMode = (Boolean) request.getAttribute("edit");
 String activePage = (String) request.getAttribute("activePage");
 if (activePage == null)
 	activePage = "home";
-
+if (editMode == null)
+	editMode = false;
 // Check if submenu should be expanded
-boolean expandUserMenu = activePage.equals("members");
-boolean expandProductMenu = activePage.equals("services") || activePage.equals("categories");
-boolean expandOrderMenu = activePage.equals("pending") || activePage.equals("processing")
-		|| activePage.equals("completed");
+boolean expandUserMenu = activePage.equals("members") || activePage.equals("staff");
+boolean expandServiceMenu = activePage.equals("services") || (activePage.equals("serviceForm") && !editMode);
 %>
 
 <nav
@@ -44,10 +44,37 @@ boolean expandOrderMenu = activePage.equals("pending") || activePage.equals("pro
 				</button>
 				<div id="userSubmenu"
 					class="<%=expandUserMenu ? "" : "hidden"%> pl-4 space-y-1">
-					<a href="#"
-						onclick="loadContent('${pageContext.request.contextPath}/admin-dashboard/members'); return false;"
+					<a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=members"
 						class="flex items-center space-x-2 py-2 px-4 rounded transition duration-200 <%=activePage.equals("members") ? "bg-gray-700" : "hover:bg-gray-700"%>">
 						<i data-lucide="user" class="w-4 h-4"></i> <span>Members</span>
+					</a>
+					<a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=staff"
+						onclick="loadContent('${pageContext.request.contextPath}/admin-dashboard/members'); return false;"
+						class="flex items-center space-x-2 py-2 px-4 rounded transition duration-200 <%=activePage.equals("staff") ? "bg-gray-700" : "hover:bg-gray-700"%>">
+						<i data-lucide="user" class="w-4 h-4"></i> <span>Staff</span>
+					</a>
+				</div>
+			</div>
+
+			<!-- Services Section -->
+			<div class="space-y-1">
+				<button onclick="toggleServiceMenu()"
+					class="w-full flex items-center justify-between py-2.5 px-4 rounded transition duration-200 <%=expandServiceMenu ? "bg-gray-700" : "hover:bg-gray-700"%>">
+					<div class="flex items-center space-x-2">
+						<i data-lucide="shopping-bag" class="w-5 h-5"></i> <span>Services</span>
+					</div>
+					<i data-lucide="chevron-down" id="serviceMenuIcon"
+						class="w-4 h-4 transform transition-transform duration-200 <%=expandServiceMenu ? "rotate-180" : ""%>"></i>
+				</button>
+				<div id="serviceSubmenu"
+					class="<%=expandServiceMenu ? "" : "hidden"%> pl-4 space-y-1">
+					<a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=services"
+						class="flex items-center space-x-2 py-2 px-4 rounded transition duration-200 <%=activePage.equals("services") ? "bg-gray-700" : "hover:bg-gray-700"%>">
+						<i data-lucide="arrow-down-narrow-wide" class="w-4 h-4"></i> <span>All Services</span>
+					</a>
+					<a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=serviceForm"
+						class="flex items-center space-x-2 py-2 px-4 rounded transition duration-200 <%=activePage.equals("serviceForm") ? "bg-gray-700" : "hover:bg-gray-700"%>">
+						<i data-lucide="file-plus-2" class="w-4 h-4"></i> <span>Create New</span>
 					</a>
 				</div>
 			</div>
@@ -63,8 +90,7 @@ boolean expandOrderMenu = activePage.equals("pending") || activePage.equals("pro
 	<!-- Bottom Navigation -->
 	<div class="border-t border-gray-700 mt-2">
 		<div class="px-6 py-4 space-y-2">
-			<a href="#"
-				onclick="loadContent('${pageContext.request.contextPath}/admin-dashboard/settings'); return false;"
+			<a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=settings"
 				class="flex items-center space-x-2 py-2.5 px-4 rounded transition duration-200 <%=activePage.equals("settings") ? "bg-gray-700" : "hover:bg-gray-700"%>">
 				<i data-lucide="settings" class="w-5 h-5"></i> <span>Settings</span>
 			</a> <a href="${pageContext.request.contextPath}/auth-admin?action=logout"
@@ -103,6 +129,13 @@ boolean expandOrderMenu = activePage.equals("pending") || activePage.equals("pro
 	function toggleUserMenu() {
 		const submenu = document.getElementById('userSubmenu');
 		const icon = document.getElementById('userMenuIcon');
+		submenu.classList.toggle('hidden');
+		icon.classList.toggle('rotate-180');
+	}
+
+	function toggleServiceMenu() {
+		const submenu = document.getElementById('serviceSubmenu');
+		const icon = document.getElementById('serviceMenuIcon');
 		submenu.classList.toggle('hidden');
 		icon.classList.toggle('rotate-180');
 	}
