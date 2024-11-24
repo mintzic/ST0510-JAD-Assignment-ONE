@@ -21,6 +21,72 @@ public class Database {
 		}
 	}
 
+	public static void resetAutoIncrement(String tableName) {
+		Connection conn = null;
+		try {
+			conn = getConnection();
+
+			// First get the primary key column name
+			String getPkSql = """
+					SELECT COLUMN_NAME
+					FROM information_schema.KEY_COLUMN_USAGE
+					WHERE TABLE_SCHEMA = DATABASE()
+					AND TABLE_NAME = ?
+					AND CONSTRAINT_NAME = 'PRIMARY'
+					""";
+
+			String pkColumn = "";
+			try (PreparedStatement pkStmt = conn.prepareStatement(getPkSql)) {
+				pkStmt.setString(1, tableName);
+				ResultSet pkRs = pkStmt.executeQuery();
+				if (pkRs.next()) {
+					pkColumn = pkRs.getString("COLUMN_NAME");
+				} else {
+					// If no primary key found, exit
+					return;
+				}
+			}
+
+			// Check current AUTO_INCREMENT value
+			String checkGapsSql = """
+					SELECT AUTO_INCREMENT
+					FROM information_schema.TABLES
+					WHERE TABLE_SCHEMA = DATABASE()
+					AND TABLE_NAME = ?
+					""";
+
+			try (PreparedStatement checkStmt = conn.prepareStatement(checkGapsSql)) {
+				checkStmt.setString(1, tableName);
+				ResultSet checkRs = checkStmt.executeQuery();
+
+				if (checkRs.next()) {
+					long currentAutoIncrement = checkRs.getLong("AUTO_INCREMENT");
+
+					// Get max ID + 1 using the correct primary key column
+					String maxIdSql = "SELECT COALESCE(MAX(" + pkColumn + "), 0) + 1 AS next_id FROM " + tableName;
+					try (PreparedStatement maxStmt = conn.prepareStatement(maxIdSql)) {
+						ResultSet maxRs = maxStmt.executeQuery();
+						if (maxRs.next()) {
+							long nextId = maxRs.getLong("next_id");
+
+							// Only reset if current auto_increment is not equal to max_id + 1
+							if (currentAutoIncrement != nextId) {
+								String resetSql = "ALTER TABLE " + tableName + " AUTO_INCREMENT = " + nextId;
+								try (PreparedStatement resetStmt = conn.prepareStatement(resetSql)) {
+									resetStmt.executeUpdate();
+								}
+							}
+						}
+					}
+				}
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			releaseConnection(conn);
+		}
+	}
+
 	// Transaction Management
 	public static Connection beginTransaction() throws SQLException {
 		Connection conn = currentTransaction.get();
@@ -338,7 +404,7 @@ public class Database {
 			case "java.lang.Double" -> Types.DOUBLE;
 			case "java.lang.Boolean" -> Types.BOOLEAN;
 			case "java.util.Date" -> Types.DATE;
-			case "java.sql.Timestamp" -> Types.TIMESTAMP;
+			case "java.time.LocalDateTime" -> Types.TIMESTAMP;
 			case "java.sql.Time" -> Types.TIME;
 			case "java.math.BigDecimal" -> Types.DECIMAL;
 			case "java.sql.Blob" -> Types.BLOB;
