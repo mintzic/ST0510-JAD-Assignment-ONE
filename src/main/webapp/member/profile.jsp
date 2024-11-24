@@ -16,33 +16,36 @@
 <body class="bg-gray-50">
 	<%@ include file="../common/navigation_public.jsp"%>
 
-	<%
-	if (session.getAttribute("userId") == null) {
-		response.sendRedirect("../public/login.jsp");
-		return;
-	}
-	// Check if we're in edit mode
-	boolean isEditMode = "true".equals(request.getParameter("edit"));
-
-	// Handle form submission
-	String successMessage = request.getParameter("success");
-	String errorMessage = request.getParameter("error");
-
-	// Fetch profile data
-	Map<String, Object> profile = UserModel.getProfileById(userId);
-
-	// Get values (they'll never be null now thanks to our UserModel changes)
-	String username = (String) profile.get("username");
-	String email = (String) profile.get("email");
-	String firstName = (String) profile.get("first_name");
-	String lastName = (String) profile.get("last_name");
-	String phone = (String) profile.get("contact_value");
-	String addressLine1 = (String) profile.get("address_line1");
-	String addressLine2 = (String) profile.get("address_line2");
-	String postalCode = (String) profile.get("postal_code");
-	String city = (String) profile.get("city");
-	String country = (String) profile.get("country");
-	%>
+    <%  
+	    if (session.getAttribute("userId") == null) {
+	        response.sendRedirect("../public/login.jsp");
+	        return;
+	    }
+        // Check if we're in edit mode
+        boolean isEditMode = "true".equals(request.getParameter("edit"));
+        
+        // Handle form submission
+	    String successMessage = request.getParameter("success");
+	    String errorMessage = request.getParameter("error");
+	        
+	 // Fetch profile data
+	    Map<String, Object> profile = UserModel.getProfileById(userId);
+	    
+	    // Get values (they'll never be null now thanks to our UserModel changes)
+	    String username = (String) profile.get("username");
+	    String email = (String) profile.get("email");
+	    String firstName = (String) profile.get("first_name");
+	    String lastName = (String) profile.get("last_name");
+	    String phone = (String) profile.get("contact_value");
+	    if(phone == null){
+	    	phone = "Not provided";
+	    }
+	    String addressLine1 = (String) profile.get("address_line1");
+	    String addressLine2 = (String) profile.get("address_line2");
+	    String postalCode = (String) profile.get("postal_code");
+	    String city = (String) profile.get("city");
+	    String country = (String) profile.get("country");
+    %>
 	<main class="container mx-auto px-4 py-8">
 		<div class="max-w-3xl mx-auto">
 			<!-- Messages -->
@@ -69,22 +72,32 @@
 
 			<div class="bg-white rounded-lg shadow-sm p-6">
 				<!-- Header -->
-				<div class="flex justify-between items-center mb-8 border-b pb-4">
-					<h1 class="text-2xl font-bold text-gray-800">Profile
-						Information</h1>
-					<%
-					if (!isEditMode) {
-					%>
-					<a
-						href="${pageContext.request.contextPath}/member/bookingHistory.jsp"
-						class="px-4 py-2 bg-yellow-400 text-black rounded-lg hover:bg-yellow-500 transition-colors">
-						Booking History </a> <a href="?edit=true"
-						class="px-4 py-2 bg-yellow-400 text-black rounded-lg hover:bg-yellow-500 transition-colors">
-						Edit Profile </a>
-					<%
-					}
-					%>
-				</div>
+			<div class="flex justify-between items-center mb-8 border-b pb-4">
+			    <h1 class="text-2xl font-bold text-gray-800">Profile Information</h1>
+			    <div class="flex gap-2">  <!-- Added flex container with gap -->
+			        <%
+			        if (!isEditMode) {
+			        %>
+			            <a href="${pageContext.request.contextPath}/member/bookingHistory.jsp"
+			               class="px-4 py-2 bg-yellow-400 text-black rounded-lg hover:bg-yellow-500 transition-colors">
+			                Booking History
+			            </a>
+			            <a href="?edit=true"
+			               class="px-4 py-2 bg-yellow-400 text-black rounded-lg hover:bg-yellow-500 transition-colors">
+			                Edit Profile
+			            </a>
+			            <form action="${pageContext.request.contextPath}/Logout" method="post" class="inline">
+			                <input type="hidden" name="action" value="logout">
+			                <button type="submit"
+			                        class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+			                    Logout
+			                </button>
+			            </form>
+			        <%
+			        }
+			        %>
+			    </div>
+			</div>
 
 				<form method="post"
 					action="${pageContext.request.contextPath}/Profile"

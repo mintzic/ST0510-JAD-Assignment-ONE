@@ -20,7 +20,11 @@
             response.sendRedirect("login.jsp");
             return;
         }
-        
+    
+	    // Handle form submission
+	    String successMessage = request.getParameter("success");
+	    String errorMessage = request.getParameter("error");
+	    
         List<Map<String, Object>> cartItems = BookingModel.getCartItems(userId);
         
         // Calculate totals
@@ -34,6 +38,16 @@
     %>
 
     <main class="container mx-auto px-4 py-20">
+               <% if (errorMessage != null && !errorMessage.isEmpty()) { %>
+                <div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-600">
+                    <%= errorMessage %>
+                </div>
+            <% } %>
+            <% if (successMessage != null && !successMessage.isEmpty()) { %>
+                <div class="mb-6 p-4 rounded-lg bg-green-50 border border-emerald-200 text-emerald-600">
+                    <%= successMessage %>
+                </div>
+            <% } %>
         <!-- Header -->
         <div class="text-center mb-12">
             <h1 class="text-4xl font-bold text-gray-800 mb-4">Your Cart</h1>
@@ -72,12 +86,15 @@
                                         <h3 class="text-xl font-bold text-gray-800 mb-2"><%=item.get("name")%></h3>
                                         <p class="text-gray-600"><%=item.get("description")%></p>
                                     </div>
-                                    <button onclick="removeItem(<%=item.get("booking_id")%>)" 
-                                            class="text-red-600 hover:text-red-800 transition-colors">
-                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                    </button>
+                                    <form action="${pageContext.request.contextPath}/RemoveFromCart" method="post" class="inline">
+                                        <input type="hidden" name="bookingId" value="<%=item.get("booking_id")%>">
+                                        <button type="submit" class="text-red-600 hover:text-red-800 transition-colors"
+                                                onclick="return confirm('Are you sure you want to remove this item?')">
+                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </form>
                                 </div>
                                 
                                 <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
