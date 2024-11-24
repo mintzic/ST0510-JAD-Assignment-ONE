@@ -32,6 +32,12 @@ boolean expandServiceMenu = activePage.equals("services") || (activePage.equals(
 				<i data-lucide="layout-dashboard" class="w-5 h-5"></i> <span>Dashboard</span>
 			</a>
 
+			<%-- Bookings --%>
+			<a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=bookings"
+				class="flex items-center space-x-2 py-2 px-4 rounded transition duration-200 <%=activePage.equals("bookings") ? "bg-gray-700" : "hover:bg-gray-700"%>">
+				<i data-lucide="laptop" class="w-4 h-4"></i> <span>Booking</span>
+			</a>
+
 			<!-- Users Section -->
 			<div class="space-y-1">
 				<button onclick="toggleUserMenu()"
