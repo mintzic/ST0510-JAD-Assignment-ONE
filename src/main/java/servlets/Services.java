@@ -15,7 +15,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.Part;
 import models.AssetModel;
+import models.CategoryModel;
 import models.ServiceModel;
+import models.StatusModel;
 import services.Database;
 import services.ImageUploadService;
 import services.ImageUploadService.UploadResponse;
@@ -80,11 +82,9 @@ public class Services extends HttpServlet {
 
 	private void prepareEditService(HttpServletRequest request, HttpServletResponse response, String id)
 			throws SQLException, ServletException, IOException {
-		Map<String, Object> service = null;
+		List<Map<String, Object>> service = null;
 		if (id != null) {
-			service = Database.queryOne("SELECT s.*, c.name as category_name, st.status_name " + "FROM service s "
-					+ "JOIN category c ON s.category_id = c.category_id "
-					+ "JOIN status st ON s.status_id = st.status_id " + "WHERE s.service_id = ?", id);
+			service = ServiceModel.get(Integer.parseInt(id));
 
 			if (service == null) {
 				response.sendRedirect(
@@ -94,16 +94,13 @@ public class Services extends HttpServlet {
 		}
 
 		// Get categories for dropdown
-		List<Map<String, Object>> categories = Database.query("SELECT * FROM category ORDER BY type, name");
-
+		List<Map<String, Object>> categories = CategoryModel.getCategoryList();
 		// Get statuses for dropdown
-		List<Map<String, Object>> statuses = Database.query("SELECT * FROM status ORDER BY status_id");
-
+		List<Map<String, Object>> statuses = StatusModel.getStatusList();
 		// Get service assets if editing
 		List<Map<String, Object>> assets = null;
 		if (id != null) {
-			assets = Database.query("SELECT a.* FROM service_asset sa " + "JOIN asset a ON sa.asset_id = a.asset_id "
-					+ "WHERE sa.service_id = ?", id);
+			assets = AssetModel.getServiceAssetsList(Integer.parseInt(id));
 		}
 
 		request.setAttribute("service", service);
@@ -115,8 +112,74 @@ public class Services extends HttpServlet {
 	}
 
 	private void updateService(HttpServletRequest request, HttpServletResponse response)
-			throws SQLException, IOException {
-		// Implementation for updateService
+			throws SQLException, IOException, ServletException {
+		String id = request.getParameter("id");
+		String name = request.getParameter("name");
+		String rate = request.getParameter("rate");
+		String categoryName = request.getParameter("categorySelect");
+		String description = request.getParameter("description");
+
+		String statusName = request.getParameter("statusSelect");
+		String newCategoryName = request.getParameter("newCategoryName");
+		String newCategoryType = request.getParameter("newCategoryType");
+		String newStatusName = request.getParameter("newStatusName");
+
+		// Log the received values for debugging
+		System.out.println("Id: " + id);
+		System.out.println("Name: " + name);
+		System.out.println("Rate: " + rate);
+		System.out.println("Category: " + categoryName);
+		System.out.println("Description: " + description);
+		System.out.println("Status: " + statusName);
+		System.out.println("New Category Name: " + newCategoryName);
+		System.out.println("New Category Type: " + newCategoryType);
+		System.out.println("New Status Name: " + newStatusName);
+
+		// Check if status is provided or use the new one
+		if (statusName == null || statusName.isEmpty()) {
+			if (newStatusName != null && !newStatusName.isEmpty()) {
+				statusName = newStatusName;
+			} else {
+				System.out.println("Error: No status selected and no new status provided.");
+				response.sendRedirect(request.getContextPath()
+						+ "/admin/dashboard.jsp?page=services&error.jsp?message=Please select or provide a status.");
+				return;
+			}
+		}
+
+		// Check if category is provided or use the new one
+		if (categoryName == null || categoryName.isEmpty()) {
+			if (newCategoryName != null && !newCategoryName.isEmpty() && newCategoryType != null
+					&& !newCategoryType.isEmpty()) {
+				categoryName = newCategoryName;
+			} else {
+				System.out.println("Error: No category selected and no new category provided.");
+				response.sendRedirect(request.getContextPath()
+						+ "/admin/dashboard.jsp?page=services&error.jsp?message=Please select or provide a category.");
+				return;
+			}
+		}
+
+		boolean updated = ServiceModel.update(Integer.parseInt(id), name, Double.parseDouble(rate), description,
+				statusName, categoryName, newCategoryType);
+
+		Collection<Part> parts = request.getParts();
+		for (Part part : parts) {
+			// System.out.println(part.getName() + " " + part.getSize());
+			if ("images".equals(part.getName()) && part.getSize() > 0) {
+				processImageUpload(part, Integer.parseInt(id));
+			}
+		}
+
+		if (updated) {
+			// AJAX Redirect
+			response.setContentType("application/json");
+			response.getWriter().write("{\"success\": true, \"redirect\": \"" + request.getContextPath()
+					+ "/admin/dashboard.jsp?page=services&message=Service updated successfully\"}");
+		} else {
+			response.setContentType("application/json");
+			response.getWriter().write("{\"success\": false, \"error\": \"Failed to update service\"}");
+		}
 	}
 
 	private void createService(HttpServletRequest request, HttpServletResponse response)
@@ -132,25 +195,14 @@ public class Services extends HttpServlet {
 		String newCategoryType = request.getParameter("newCategoryType");
 		String newStatusName = request.getParameter("newStatusName");
 
-		// Log the received values for debugging
-		// System.out.println("Name: " + name);
-		// System.out.println("Rate: " + rate);
-		// System.out.println("Category: " + categoryName);
-		// System.out.println("Description: " + description);
-		// System.out.println("Status: " + statusName);
-		// System.out.println("New Category Name: " + newCategoryName);
-		// System.out.println("New Category Type: " + newCategoryType);
-		// System.out.println("New Status Name: " + newStatusName);
-
 		// Check if status is provided or use the new one
 		if (statusName == null || statusName.isEmpty()) {
 			if (newStatusName != null && !newStatusName.isEmpty()) {
 				statusName = newStatusName;
 			} else {
 				System.out.println("Error: No status selected and no new status provided.");
-				response.sendRedirect(
-						request.getContextPath()
-								+ "/admin/dashboard.jsp?page=services&error.jsp?message=Please select or provide a status.");
+				response.sendRedirect(request.getContextPath()
+						+ "/admin/dashboard.jsp?page=services&error.jsp?message=Please select or provide a status.");
 				return;
 			}
 		}
@@ -162,9 +214,8 @@ public class Services extends HttpServlet {
 				categoryName = newCategoryName;
 			} else {
 				System.out.println("Error: No category selected and no new category provided.");
-				response.sendRedirect(
-						request.getContextPath()
-								+ "/admin/dashboard.jsp?page=services&error.jsp?message=Please select or provide a category.");
+				response.sendRedirect(request.getContextPath()
+						+ "/admin/dashboard.jsp?page=services&error.jsp?message=Please select or provide a category.");
 				return;
 			}
 		}
@@ -175,21 +226,22 @@ public class Services extends HttpServlet {
 
 		// If service creation is successful, redirect to the dashboard page
 		if (service != null) {
-			System.out.println(request.getParts());
+			// System.out.println(request.getParts());
 			Collection<Part> parts = request.getParts();
 			for (Part part : parts) {
-				System.out.println(part.getName() + " " + part.getSize());
+				// System.out.println(part.getName() + " " + part.getSize());
 				if ("images".equals(part.getName()) && part.getSize() > 0) {
 					processImageUpload(part, service.getServiceId());
 				}
 			}
 
-			response.sendRedirect(request.getContextPath()
-					+ "/admin/dashboard.jsp?page=services&message=Service created successfully");
+			// AJAX Redirect
+			response.setContentType("application/json");
+			response.getWriter().write("{\"success\": true, \"redirect\": \"" + request.getContextPath()
+					+ "/admin/dashboard.jsp?page=services&message=Service created successfully\"}");
 		} else {
-			// If service creation fails, redirect to the dashboard with an error message
-			response.sendRedirect(
-					request.getContextPath() + "/admin/dashboard.jsp?page=services&error=Failed to create service");
+			response.setContentType("application/json");
+			response.getWriter().write("{\"success\": false, \"error\": \"Failed to create service\"}");
 		}
 	}
 
@@ -220,7 +272,6 @@ public class Services extends HttpServlet {
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
-			// Continue with other uploads even if one fails
 		}
 	}
 
@@ -249,11 +300,13 @@ public class Services extends HttpServlet {
 				}
 			}
 
-			response.sendRedirect(request.getContextPath()
-					+ "/admin/dashboard.jsp?page=services&message=Service deleted successfully");
+			// AJAX Redirect
+			response.setContentType("application/json");
+			response.getWriter().write("{\"success\": true, \"redirect\": \"" + request.getContextPath()
+					+ "/admin/dashboard.jsp?page=services&message=Image deleted successfully\"}");
 		} else {
-			response.sendRedirect(
-					request.getContextPath() + "/admin/dashboard.jsp?page=services&error=Failed to delete service");
+			response.setContentType("application/json");
+			response.getWriter().write("{\"success\": false, \"error\": \"Failed to delete image\"}");
 		}
 	}
 
