@@ -1,5 +1,6 @@
 package models;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import services.Database;
 import java.util.*;
@@ -94,6 +95,32 @@ public class CategoryModel {
 
         Map<String, Object> result = Database.queryOne(selectSql, name);
         return result == null ? null : ResultMapper(result);
+    }
+
+    public static CategoryModel createWithTransaction(String name, String description, String type) {
+        try {
+            CategoryModel category;
+            if ((name == null) || (description == null && type == null)) {
+                return null;
+            } else {
+                category = getByName(name);
+            }
+
+            String fDescription = (description != null) ? description : category.getDescription();
+            String fType = (type != null) ? type : category.getType();
+
+            String insertSql = "INSERT IGNORE INTO category (name, description, type) VALUES (?, ?, ?)";
+            Database.executeInTransaction(insertSql, name, fDescription, fType);
+            Database.resetAutoIncrement("category");
+
+            String selectSql = "SELECT * FROM category WHERE name = ?";
+
+            Map<String, Object> result = Database.queryOneInTransaction(selectSql, name);
+            return result == null ? null : ResultMapper(result);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 
     public static boolean update(int categoryId, String name, String description, String type) {

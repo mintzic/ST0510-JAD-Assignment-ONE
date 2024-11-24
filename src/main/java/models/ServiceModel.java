@@ -1,5 +1,6 @@
 package models;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +23,7 @@ public class ServiceModel {
 
 	public ServiceModel() {
 	}
-  
+
 	public int getServiceId() {
 		return serviceId;
 	}
@@ -47,7 +48,7 @@ public class ServiceModel {
 	public void setName(String name) {
 		this.name = name;
 	}
-  
+
 	public double getRate() {
 		return rate;
 	}
@@ -71,7 +72,7 @@ public class ServiceModel {
 	public void setCategoryId(int categoryId) {
 		this.categoryId = categoryId;
 	}
-  
+
 	public int getStatusId() {
 		return statusId;
 	}
@@ -121,6 +122,33 @@ public class ServiceModel {
 		return result != null ? ResultMapper(result) : null;
 	}
 
+	public static ServiceModel createWithTransaction(String name, double rate, String description, String status,
+			String category, String category_type) {
+		try {
+			Database.beginTransaction();
+
+			int categoryId = CategoryModel.createWithTransaction(category, description, category_type).getCategoryId();
+			int statusId = StatusModel.createWithTransaction(status).getStatusId();
+			String insertSql = "INSERT INTO service (name, rate, description, category_id, status_id) VALUES (?, ?, ?, ?, ?)";
+			Integer serviceId = Database.insertInTransaction(insertSql, name, rate, description, categoryId, statusId);
+
+			if (serviceId == 0) {
+				Database.rollbackTransaction();
+				return null;
+			}
+
+			String selectSql = "SELECT * FROM service WHERE service_id = ?";
+			Map<String, Object> result = Database.queryOneInTransaction(selectSql, serviceId);
+
+			Database.commitTransaction();
+
+			return result != null ? ResultMapper(result) : null;
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return null;
+		}
+	}
+
 	public static boolean update(int serviceId, String name, double rate, String description, String status,
 			String category, String category_type) {
 		int categoryId = CategoryModel.create(category, description, category_type).getCategoryId();
@@ -129,6 +157,37 @@ public class ServiceModel {
 		;
 
 		return Database.update(insertSql, name, rate, description, statusId, categoryId, serviceId);
+	}
+
+	public static Boolean updateWithTransaction(int serviceId, String name, double rate, String description,
+			String status, String category, String category_type) {
+		try {
+			Database.beginTransaction();
+
+			int categoryId = CategoryModel.create(category, description, category_type).getCategoryId();
+			int statusId = StatusModel.create(status).getStatusId();
+			String insertSql = "UPDATE service SET name = ?, rate = ?, description = ?, status_id = ?, category_id = ? WHERE service_id = ?";
+			;
+
+			Boolean result = Database.executeInTransaction(insertSql, name, rate, description, statusId, categoryId,
+					serviceId);
+			if (result) {
+				Database.commitTransaction();
+				return true;
+			} else {
+				Database.rollbackTransaction();
+				return false;
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return null;
+		}
+	}
+
+	public static boolean delete(int serviceId) {
+		Map<String, Object> conditions = new HashMap<>();
+		conditions.put("service_id", serviceId);
+		return DynamicQueryBuilder.deleteWithRelations("service", conditions);
 	}
 
 	// public static List<Map<String, Object>> paginate(int page, int limit) {
@@ -149,23 +208,11 @@ public class ServiceModel {
 		return service;
 	}
 
-	// Database Operations
-	// public static List<Map<String, Object>> getAllCategories() {
-	// try {
-	// String sql = "SELECT * FROM category";
-	// return query(sql);
-	// } catch (SQLException | ClassNotFoundException e) {
-	// e.printStackTrace();
-	// return new ArrayList<>();
-	// }
-	// }
-
 	public static List<Map<String, Object>> getServicesCategory() {
 		try {
 			System.out.println("im here");
-			String sql = "SELECT DISTINCT c.* " +
-					"FROM category c " +
-					"JOIN service s ON c.category_id = s.category_id";
+			String sql = "SELECT DISTINCT c.* " + "FROM category c "
+					+ "JOIN service s ON c.category_id = s.category_id";
 			return Database.query(sql);
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -191,10 +238,8 @@ public class ServiceModel {
 
 	public static List<Map<String, Object>> getServicesByCategory(int categoryId) {
 		try {
-			String sql = "SELECT s.*, c.name as category_name " +
-					"FROM service s " +
-					"JOIN category c ON s.category_id = c.category_id " +
-					"WHERE s.category_id = ?";
+			String sql = "SELECT s.*, c.name as category_name " + "FROM service s "
+					+ "JOIN category c ON s.category_id = c.category_id " + "WHERE s.category_id = ?";
 			return Database.query(sql, categoryId);
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -204,10 +249,8 @@ public class ServiceModel {
 
 	public static ServiceModel getServiceById(int serviceId) {
 		try {
-			String sql = "SELECT s.*, c.name as category_name " +
-					"FROM service s " +
-					"JOIN category c ON s.category_id = c.category_id " +
-					"WHERE s.service_id = ?";
+			String sql = "SELECT s.*, c.name as category_name " + "FROM service s "
+					+ "JOIN category c ON s.category_id = c.category_id " + "WHERE s.service_id = ?";
 
 			Map<String, Object> result = Database.queryOne(sql, serviceId);
 
@@ -251,4 +294,4 @@ public class ServiceModel {
 		}
 		return false;
 	}
-}	
+}
