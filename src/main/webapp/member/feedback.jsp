@@ -8,6 +8,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Feedback - JanitorPro</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        summary {
+            cursor: pointer;
+        }
+        summary::-webkit-details-marker {
+            display: none;
+        }
+        .details-arrow {
+            transition: transform 0.3s ease;
+        }
+        details[open] .details-arrow {
+            transform: rotate(180deg);
+        }
+    </style>
 </head>
 <body class="bg-gray-50">
     <%@ include file="../common/navigation_public.jsp" %>
@@ -23,7 +37,6 @@
         int userId = 1;
         // Get data from model
         List<Map<String, Object>> servicesNeedingFeedback = FeedbackModel.getServicesNeedingFeedback(userId);
-        out.print(servicesNeedingFeedback);
         List<Map<String, Object>> userReviews = FeedbackModel.getUserReviews(userId);
         List<Map<String, Object>> communityReviews = FeedbackModel.getCommunityReviews(userId);
         
@@ -46,9 +59,14 @@
             <% } %>
 
             <!-- Recent Services to Review -->
-            <section class="mb-12">
-                <h2 class="text-2xl font-bold mb-6">Recent Services to Review</h2>
-                <div class="grid grid-cols-1 gap-6">
+            <details class="mb-8" open>
+                <summary class="flex items-center justify-between bg-white p-4 rounded-lg shadow-sm mb-4">
+                    <h2 class="text-2xl font-bold">Recent Services to Review</h2>
+                    <svg class="details-arrow w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </summary>
+                <div class="grid grid-cols-1 gap-6 mt-4">
                     <% if (servicesNeedingFeedback.isEmpty()) { %>
                         <div class="bg-white rounded-lg p-6 shadow-sm text-gray-600">
                             No pending services to review.
@@ -75,12 +93,17 @@
                     } 
                     %>
                 </div>
-            </section>
+            </details>
 
             <!-- Your Past Reviews -->
-            <section class="mb-12">
-                <h2 class="text-2xl font-bold mb-6">Your Past Reviews</h2>
-                <div class="grid grid-cols-1 gap-6">
+            <details class="mb-8" open>
+                <summary class="flex items-center justify-between bg-white p-4 rounded-lg shadow-sm mb-4">
+                    <h2 class="text-2xl font-bold">Your Past Reviews</h2>
+                    <svg class="details-arrow w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </summary>
+                <div class="grid grid-cols-1 gap-6 mt-4">
                     <% if (userReviews.isEmpty()) { %>
                         <div class="bg-white rounded-lg p-6 shadow-sm text-gray-600">
                             You haven't submitted any reviews yet.
@@ -93,7 +116,7 @@
                         <div class="bg-white rounded-lg p-6 shadow-sm">
                             <div class="flex justify-between items-start mb-4">
                                 <div>
-                                    <h3 class="text-xl font-bold"><%= review.get("service_name") %></h3>
+                                    <h3 class="text-xl font-bold"><%= review.get("name") %></h3>
                                     <p class="text-gray-600">Service Date: <%= review.get("service_date") %></p>
                                 </div>
                                 <div class="flex gap-1">
@@ -116,12 +139,17 @@
                     } 
                     %>
                 </div>
-            </section>
+            </details>
 
             <!-- Community Reviews -->
-            <section>
-                <h2 class="text-2xl font-bold mb-6">Community Reviews</h2>
-                <div class="grid grid-cols-1 gap-6">
+            <details class="mb-8" open>
+                <summary class="flex items-center justify-between bg-white p-4 rounded-lg shadow-sm mb-4">
+                    <h2 class="text-2xl font-bold">Community Reviews</h2>
+                    <svg class="details-arrow w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </summary>
+                <div class="grid grid-cols-1 gap-6 mt-4">
                     <% if (communityReviews.isEmpty()) { %>
                         <div class="bg-white rounded-lg p-6 shadow-sm text-gray-600">
                             No community reviews available.
@@ -134,7 +162,7 @@
                         <div class="bg-white rounded-lg p-6 shadow-sm">
                             <div class="flex justify-between items-start mb-4">
                                 <div>
-                                    <h3 class="text-xl font-bold"><%= review.get("service_name") %></h3>
+                                    <h3 class="text-xl font-bold"><%= review.get("name") %></h3>
                                     <p class="text-gray-600">Service Date: <%= review.get("service_date") %></p>
                                 </div>
                                 <div class="flex gap-1">
@@ -157,7 +185,7 @@
                     } 
                     %>
                 </div>
-            </section>
+            </details>
         </div>
     </main>
 </body>

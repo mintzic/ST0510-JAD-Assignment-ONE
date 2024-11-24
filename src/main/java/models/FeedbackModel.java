@@ -97,7 +97,6 @@ public class FeedbackModel {
                 JOIN feedback_type ft ON fd.feedback_type_id = ft.feedback_type_id
                 JOIN profile p ON f.profile_id = p.profile_id
                 JOIN users u ON p.user_id = u.user_id
-                WHERE u.status != 'Banned'
                 AND f.profile_id != ?
                 GROUP BY f.feedback_id, f.created_at, b.booking_id, 
                          bd.service_date, s.name

@@ -384,4 +384,102 @@ public class UserModel {
             return false;
         }
     }
+    
+    /**
+     * Register a new user with complete profile
+     * Returns null if registration fails
+     */
+    public static UserModel registerUser(String username, String password, String email, 
+                                       String firstName, String lastName) {
+        Connection conn = null;
+        try {
+            conn = Database.getConnection();
+            conn.setAutoCommit(false);  // Start transaction
+
+            try {
+                // 1. Create user
+                String hashedPassword = PasswordHasher.hashPassword(password);
+                String userSql = """
+                    INSERT INTO users (username, password, email, status_id, created_at, updated_at)
+                    VALUES (?, ?, ?, 1, NOW(), NOW())
+                    """;
+                
+                int userId = Database.insert(userSql, username, hashedPassword, email);
+                if (userId <= 0) {
+                    throw new SQLException("Failed to create user");
+                }
+
+                // 2. Assign customer role (role_id = 3)
+                String roleSql = "INSERT INTO user_roles_permissions (user_id, role_id) VALUES (?, 3)";
+                if (!Database.update(roleSql, userId)) {
+                    throw new SQLException("Failed to assign role");
+                }
+
+                // 3. Create profile
+                String profileSql = """
+                    INSERT INTO profile (user_id, first_name, last_name, created_at, updated_at)
+                    VALUES (?, ?, ?, NOW(), NOW())
+                    """;
+                int profileId = Database.insert(profileSql, userId, firstName, lastName);
+                if (profileId <= 0) {
+                    throw new SQLException("Failed to create profile");
+                }
+
+                // 4. Create session
+                String sessionName = UUID.randomUUID().toString();
+                String sessionSql = """
+                    INSERT INTO sessions (user_id, session_name, status_id, created_at)
+                    VALUES (?, ?, 1, NOW())
+                    """;
+                int sessionId = Database.insert(sessionSql, userId, sessionName);
+                if (sessionId <= 0) {
+                    throw new SQLException("Failed to create session");
+                }
+
+                // If everything succeeded, commit transaction
+                conn.commit();
+
+                // Create and return UserModel instance
+                UserModel user = new UserModel();
+                user.setUserId(userId);
+                user.setUsername(username);
+                user.setEmail(email);
+                user.setStatusId(1); // Active
+                user.setSessionName(sessionName);
+                return user;
+
+            } catch (Exception e) {
+                conn.rollback();
+                e.printStackTrace();
+                return null;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+
+    // Add these fields and getters/setters to UserModel
+    private String sessionName;
+
+    public String getSessionName() {
+        return sessionName;
+    }
+
+    public void setSessionName(String sessionName) {
+        this.sessionName = sessionName;
+    }
+    
+    
+    
+    
 }
