@@ -111,6 +111,42 @@ public class FeedbackModel {
         }
     }
     
+    public static List<Map<String, Object>> getAllReviews() {
+        try {
+            String sql = """
+		            SELECT DISTINCT f.feedback_id, f.created_at, 
+		                   b.booking_id, bd.service_date,
+		                   s.name as service_name,
+		                   COALESCE(AVG(fd.rating), 0) as average_rating,
+		                   GROUP_CONCAT(DISTINCT ft.feedback_type) as feedback_types,
+		                   GROUP_CONCAT(DISTINCT fd.comments) as comments
+		            FROM feedback f
+		            JOIN booking b ON f.booking_id = b.booking_id
+		            JOIN booking_detail bd ON b.booking_id = bd.booking_id
+		            JOIN service s ON bd.service_id = s.service_id
+		            JOIN feedback_detail fd ON f.feedback_id = fd.feedback_id
+		            JOIN feedback_type ft ON fd.feedback_type_id = ft.feedback_type_id
+		            JOIN profile p ON f.profile_id = p.profile_id
+		            JOIN users u ON p.user_id = u.user_id
+		            GROUP BY f.feedback_id, f.created_at, b.booking_id, 
+		                     bd.service_date, s.name
+		            ORDER BY f.created_at DESC
+		            LIMIT 10
+                    """;
+
+            // Debug logging
+            List<Map<String, Object>> results = Database.query(sql);
+            System.out.println("Number of reviews found: " + results.size());
+            for (Map<String, Object> result : results) {
+                System.out.println("Feedback ID: " + result.get("feedback_id") + 
+                                 ", Booking ID: " + result.get("booking_id"));
+            }
+            return results;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
     /**
      * Check if user has already submitted feedback for a booking
      */

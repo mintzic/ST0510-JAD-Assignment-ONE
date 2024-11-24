@@ -11,7 +11,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <div class="flex-shrink-0">
-                    <img class="h-12 w-auto" src="${pageContext.request.contextPath}/assets/images/logo.png" alt="JanitorPro">
+                    <img class="h-12 w-auto" src="../assets/images_public/logo.png" alt="JanitorPro">
                 </div>
                 <div class="hidden md:block">
                     <div class="ml-10 flex items-center space-x-8">
@@ -36,10 +36,10 @@
                 <div class="flex items-center space-x-4">
                     <%
                         // Get session attributes
-                        String username = (String) session.getAttribute("username");
-                        
+                        Integer userId = (Integer) session.getAttribute("userId");
+                    	System.out.print("Hello" + userId);                      
                         // Show cart only if user is logged in
-                        if(username != null) {
+                        if(userId != null) {
                     %>
                         <a href="${pageContext.request.contextPath}/member/shoppingCart.jsp" 
                            class="flex items-center text-gray-600 hover:text-gray-900">

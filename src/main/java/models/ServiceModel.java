@@ -1,6 +1,7 @@
 package models;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ public class ServiceModel {
 	private int statusId;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
+	private String assetUrl;
 
 	public ServiceModel() {
 	}
@@ -29,6 +31,15 @@ public class ServiceModel {
 		this.serviceId = serviceId;
 	}
 
+	// Add getter and setter
+	public String getAssetUrl() {
+	    return assetUrl;
+	}
+
+	public void setAssetUrl(String assetUrl) {
+	    this.assetUrl = assetUrl;
+	}
+	
 	public String getName() {
 		return name;
 	}
@@ -137,7 +148,7 @@ public class ServiceModel {
 
 		return service;
 	}
-}
+
 	// Database Operations
 	// public static List<Map<String, Object>> getAllCategories() {
 	// try {
@@ -164,9 +175,13 @@ public class ServiceModel {
 
 	public static List<Map<String, Object>> getAllServices() {
 		try {
-			String sql = "SELECT s.*, c.name as category_name " +
-					"FROM service s " +
-					"JOIN category c ON s.category_id = c.category_id ";
+	        String sql = """
+	                SELECT s.*, s.name, a.asset_url 
+	                FROM service s 
+	                JOIN category c ON s.category_id = c.category_id 
+	                LEFT JOIN service_asset sa ON s.service_id = sa.service_id 
+	                LEFT JOIN asset a ON sa.asset_id = a.asset_id
+	                """;
 			return Database.query(sql);
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -203,7 +218,7 @@ public class ServiceModel {
 				service.setName((String) result.get("name"));
 				service.setRate((Double) result.get("rate"));
 				service.setCategoryId((Integer) result.get("category_id"));
-				service.setCategoryName((String) result.get("category_name"));
+				/* service.setCategoryName((String) result.get("category_name")); */
 
 				return service;
 			}

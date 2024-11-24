@@ -13,6 +13,7 @@ import services.Database;
 import services.PasswordHasher;
 
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.util.Map;
 import java.util.UUID;
 
@@ -71,10 +72,11 @@ public class AuthUserLogin extends HttpServlet {
 			                HttpSession session = request.getSession(true);
 			                session.setAttribute("user", user);
 			                session.setAttribute("userId", user.get("user_id"));
-			                session.setAttribute("authenticated", false);
+			                session.setAttribute("authenticated", true);
 			                session.setAttribute("sessionName", sessionName);
 			                session.setMaxInactiveInterval(30 * 60); // 30 minutes
 			                response.sendRedirect(request.getContextPath() + "/public/index.jsp");
+			                System.out.println("WE ARE " +(int) session.getAttribute("userId"));
 			                return;
 			            }
 			        }
@@ -87,9 +89,8 @@ public class AuthUserLogin extends HttpServlet {
 			}
 	
 	private void sendError(HttpServletRequest request, HttpServletResponse response, String message) 
-			throws ServletException, IOException {
-			    request.setAttribute("error", message);
-			    request.getRequestDispatcher("/public/login.jsp").forward(request, response);
-			}
+		    throws ServletException, IOException {
+		    response.sendRedirect(request.getContextPath() + "/public/login.jsp?error=" + URLEncoder.encode(message, "UTF-8"));
+	}
 
 }

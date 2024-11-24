@@ -14,7 +14,6 @@
     <%@ include file="../common/navigation_public.jsp" %>
 
     <%
-        int userId = 1;
         List<Map<String, Object>> allBookings = BookingModel.getAllBookings(1);
         List<Map<String, Object>> upcomingBookings = new ArrayList<>();
         List<Map<String, Object>> completedBookings = new ArrayList<>();
@@ -130,7 +129,7 @@
                                 </div>
                                 <div>
                                     <p class="text-sm text-gray-500">Duration</p>
-                                    <p class="font-medium"><%= booking.get("hours") %> hours</p>
+                                    <p class="font-medium"><%= booking.get("hour") %> hours</p>
                                 </div>
                                 <div>
                                     <p class="text-sm text-gray-500">Total Amount</p>

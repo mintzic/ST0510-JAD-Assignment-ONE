@@ -13,6 +13,10 @@
     <%@ include file="../common/navigation_public.jsp" %>
 
     <%
+	    if (session.getAttribute("userId") == null) {
+	        response.sendRedirect("../public/login.jsp");
+	        return;
+	    }
         // Get service details from request
         String serviceId = request.getParameter("serviceId");
         ServiceModel service = null;

@@ -27,18 +27,23 @@
     <%@ include file="../common/navigation_public.jsp" %>
     
     <%
-/*         // Check if user is logged in
-        if (session.getAttribute("userId") == null) {
-            response.sendRedirect("login.jsp");
-            return;
-        }
+        // Get userId if logged in
+        userId = (session.getAttribute("userId") != null) ? 
+            (Integer)session.getAttribute("userId") : null;
         
-        int userId = (int) session.getAttribute("userId"); */
-        int userId = 1;
-        // Get data from model
-        List<Map<String, Object>> servicesNeedingFeedback = FeedbackModel.getServicesNeedingFeedback(userId);
-        List<Map<String, Object>> userReviews = FeedbackModel.getUserReviews(userId);
-        List<Map<String, Object>> communityReviews = FeedbackModel.getCommunityReviews(userId);
+        // Initialize variables
+        List<Map<String, Object>> servicesNeedingFeedback = new ArrayList<>();
+        List<Map<String, Object>> userReviews = new ArrayList<>();
+        List<Map<String, Object>> communityReviews = new ArrayList<>();
+        
+        // Only get user-specific data if logged in
+        if (userId != null) {
+            servicesNeedingFeedback = FeedbackModel.getServicesNeedingFeedback(userId);
+            userReviews = FeedbackModel.getUserReviews(userId);
+            communityReviews = FeedbackModel.getCommunityReviews(userId);
+        }
+        communityReviews = FeedbackModel.getAllReviews();
+        out.print(communityReviews);
         
         String error = request.getParameter("error");
         String success = request.getParameter("success");
@@ -58,61 +63,62 @@
                 </div>
             <% } %>
 
-            <!-- Recent Services to Review -->
-            <details class="mb-8" open>
-                <summary class="flex items-center justify-between bg-white p-4 rounded-lg shadow-sm mb-4">
-                    <h2 class="text-2xl font-bold">Recent Services to Review</h2>
-                    <svg class="details-arrow w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </summary>
-                <div class="grid grid-cols-1 gap-6 mt-4">
-                    <% if (servicesNeedingFeedback.isEmpty()) { %>
-                        <div class="bg-white rounded-lg p-6 shadow-sm text-gray-600">
-                            No pending services to review.
-                        </div>
-                    <% } else {
-                        for (Map<String, Object> service : servicesNeedingFeedback) { %>
-                        <div class="bg-white rounded-lg p-6 shadow-sm">
-                            <div class="flex justify-between items-start mb-4">
-                                <div>
-                                    <h3 class="text-xl font-bold"><%= service.get("name") %></h3>
-                                    <p class="text-gray-600">Service Date: <%= service.get("service_date") %></p>
-                                </div>
-                                <a href="feedbackForm.jsp?bookingId=<%= service.get("booking_id") %>" 
-                                   class="px-6 py-2 bg-yellow-400 text-black rounded-full hover:bg-yellow-500 transition-colors">
-                                    Leave Feedback
-                                </a>
+            <% if (userId != null) { %>
+                <!-- Recent Services to Review - Only shown to logged in users -->
+                <details class="mb-8" open>
+                    <summary class="flex items-center justify-between bg-white p-4 rounded-lg shadow-sm mb-4">
+                        <h2 class="text-2xl font-bold">Recent Services to Review</h2>
+                        <svg class="details-arrow w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="grid grid-cols-1 gap-6 mt-4">
+                        <% if (servicesNeedingFeedback.isEmpty()) { %>
+                            <div class="bg-white rounded-lg p-6 shadow-sm text-gray-600">
+                                No pending services to review.
                             </div>
-                            <% if (service.get("description") != null) { %>
-                                <p class="text-gray-700"><%= service.get("description") %></p>
-                            <% } %>
-                        </div>
-                    <% 
-                        }
-                    } 
-                    %>
-                </div>
-            </details>
+                        <% } else {
+                            for (Map<String, Object> service : servicesNeedingFeedback) { %>
+                            <div class="bg-white rounded-lg p-6 shadow-sm">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h3 class="text-xl font-bold"><%= service.get("name") %></h3>
+                                        <p class="text-gray-600">Service Date: <%= service.get("service_date") %></p>
+                                    </div>
+                                    <a href="feedbackForm.jsp?bookingId=<%= service.get("booking_id") %>" 
+                                       class="px-6 py-2 bg-yellow-400 text-black rounded-full hover:bg-yellow-500 transition-colors">
+                                        Leave Feedback
+                                    </a>
+                                </div>
+                                <% if (service.get("description") != null) { %>
+                                    <p class="text-gray-700"><%= service.get("description") %></p>
+                                <% } %>
+                            </div>
+                        <% 
+                            }
+                        } %>
+                    </div>
+                </details>
 
-            <!-- Your Past Reviews -->
-            <details class="mb-8" open>
-                <summary class="flex items-center justify-between bg-white p-4 rounded-lg shadow-sm mb-4">
-                    <h2 class="text-2xl font-bold">Your Past Reviews</h2>
-                    <svg class="details-arrow w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </summary>
-                <div class="grid grid-cols-1 gap-6 mt-4">
-                    <% if (userReviews.isEmpty()) { %>
-                        <div class="bg-white rounded-lg p-6 shadow-sm text-gray-600">
-                            You haven't submitted any reviews yet.
-                        </div>
-                    <% } else {
-                        for (Map<String, Object> review : userReviews) {
-                            double avgRating = ((Number) review.get("average_rating")).doubleValue();
-                            String[] comments = review.get("comments").toString().split(",");
-                    %>
+                <!-- Your Past Reviews - Only shown to logged in users -->
+                <details class="mb-8" open>
+                    <summary class="flex items-center justify-between bg-white p-4 rounded-lg shadow-sm mb-4">
+                        <h2 class="text-2xl font-bold">Your Past Reviews</h2>
+                        <svg class="details-arrow w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="grid grid-cols-1 gap-6 mt-4">
+                        <% if (userReviews.isEmpty()) { %>
+                            <div class="bg-white rounded-lg p-6 shadow-sm text-gray-600">
+                                You haven't submitted any reviews yet.
+                            </div>
+                        <% } else {
+                            for (Map<String, Object> review : userReviews) {
+                                double avgRating = ((Number) review.get("average_rating")).doubleValue();
+                                String[] comments = review.get("comments").toString().split(",");
+                        %>
+                            <!-- User review card content remains the same -->
                         <div class="bg-white rounded-lg p-6 shadow-sm">
                             <div class="flex justify-between items-start mb-4">
                                 <div>
@@ -134,14 +140,14 @@
                                 Feedback types: <%= review.get("feedback_types") %>
                             </div>
                         </div>
-                    <% 
-                        }
-                    } 
-                    %>
-                </div>
-            </details>
+                        <% 
+                            }
+                        } %>
+                    </div>
+                </details>
+            <% } %>
 
-            <!-- Community Reviews -->
+            <!-- Community Reviews - Shown to all users -->
             <details class="mb-8" open>
                 <summary class="flex items-center justify-between bg-white p-4 rounded-lg shadow-sm mb-4">
                     <h2 class="text-2xl font-bold">Community Reviews</h2>
@@ -182,10 +188,21 @@
                         </div>
                     <% 
                         }
-                    } 
-                    %>
+                    } %>
                 </div>
             </details>
+
+            <% if (userId == null) { %>
+                <!-- Call to action for non-logged in users -->
+                <div class="text-center mt-8 p-6 bg-white rounded-lg shadow-sm">
+                    <h3 class="text-xl font-bold mb-4">Want to share your experience?</h3>
+                    <p class="mb-4 text-gray-600">Log in to leave reviews and see your feedback history.</p>
+                    <a href="${pageContext.request.contextPath}/public/login.jsp" 
+                       class="inline-block px-6 py-2 bg-yellow-400 text-black rounded-full hover:bg-yellow-500 transition-colors">
+                        Login Now
+                    </a>
+                </div>
+            <% } %>
         </div>
     </main>
 </body>
