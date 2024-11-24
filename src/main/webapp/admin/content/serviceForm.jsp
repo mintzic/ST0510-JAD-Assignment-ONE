@@ -5,16 +5,16 @@
 <%@ page import="models.StatusModel"%>
 
 <%!private Object getService(List<Map<String, Object>> alist, String key) {
-    if (alist == null || alist.isEmpty()) {
-        return null;
-    }
-    for (Map<String, Object> list : alist) {
-        if (list.containsKey(key)) {
-            return list.get(key);
-        }
-    }
-    return null;
-}%>
+		if (alist == null || alist.isEmpty()) {
+			return null;
+		}
+		for (Map<String, Object> list : alist) {
+			if (list.containsKey(key)) {
+				return list.get(key);
+			}
+		}
+		return null;
+	}%>
 <%
 List<Map<String, Object>> services = (List<Map<String, Object>>) request.getAttribute("service");
 List<Map<String, Object>> assets = (List<Map<String, Object>>) request.getAttribute("assets");
@@ -59,7 +59,7 @@ if (statuses == null) {
 		if (!isNew) {
 		%>
 		<input type="hidden" name="serviceId"
-			value="<%= getService(services, "service_id") %>">
+			value="<%=getService(services, "service_id")%>">
 		<%
 		}
 		%>
@@ -86,7 +86,8 @@ if (statuses == null) {
 							<i data-lucide="dollar-sign" class="h-4 w-4"></i> Rate ($/hr)
 						</div>
 					</label> <input type="number" name="rate"
-						value="<%=isNew ? "" : getService(services, "rate") %>" step="0.01" min="0"
+						value="<%=isNew ? "" : getService(services, "rate")%>"
+						step="0.01" min="0"
 						class="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
 						required>
 				</div>
@@ -117,7 +118,7 @@ if (statuses == null) {
 								}
 								%>
 								<option value="<%=category.get("name")%>"
-									<%=!isNew && category.get("category_id").equals(getService(services ,"category_id")) ? "selected" : ""%>>
+									<%=!isNew && category.get("category_id").equals(getService(services, "category_id")) ? "selected" : ""%>>
 									<%=category.get("name")%>
 								</option>
 								<%
@@ -157,7 +158,7 @@ if (statuses == null) {
 							for (Map<String, Object> status : statuses) {
 							%>
 							<option value="<%=status.get("status_name")%>"
-								<%=!isNew && status.get("status_id").equals(getService(services ,"status_id")) ? "selected" : ""%>>
+								<%=!isNew && status.get("status_id").equals(getService(services, "status_id")) ? "selected" : ""%>>
 								<%=status.get("status_name")%>
 							</option>
 							<%
@@ -185,7 +186,7 @@ if (statuses == null) {
 				</label>
 				<textarea name="description" rows="4"
 					class="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-					required><%=isNew ? "" : getService(services ,"description")%></textarea>
+					required><%=isNew ? "" : getService(services, "description")%></textarea>
 			</div>
 		</div>
 
@@ -227,7 +228,7 @@ if (statuses == null) {
 			if (!isNew) {
 			%>
 			<button type="button"
-				onclick="confirmDeleteService(<%=getService(services ,"service_id")%>)"
+				onclick="confirmDeleteService(<%=getService(services, "service_id")%>)"
 				class="inline-flex items-center px-3 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700">
 				<i data-lucide="trash-2" class="h-4 w-4 mr-2"></i> Delete
 			</button>
@@ -289,6 +290,20 @@ if (!isNew) {
 <%
 }
 %>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-8 flex flex-col items-center">
+        <div class="relative w-20 h-20 mb-4">
+            <!-- Spinner animation -->
+            <div class="animate-spin rounded-full h-20 w-20 border-t-2 border-b-2 border-blue-500"></div>
+            <!-- Center dot -->
+            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-blue-500 rounded-full"></div>
+        </div>
+        <p class="text-gray-700 text-lg font-medium">Processing...</p>
+        <p class="text-gray-500 text-sm mt-1" id="loadingMessage">Please wait while we save your changes</p>
+    </div>
+</div>
 
 <script>
 // Service Form script
@@ -459,10 +474,19 @@ function toggleNewStatus() {
 // Form validation and submission
 document.getElementById('serviceForm').addEventListener('submit', async function (e) {
     e.preventDefault();
+    
+ // Show loading overlay
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingMessage = document.getElementById('loadingMessage');
+    loadingOverlay.classList.remove('hidden');
 
     const form = e.target;
     const formData = new FormData(form);
 
+	<%if (!isNew) {%>
+		formData.append('id', <%=getService(services, "service_id")%>);
+	<%}%>
+	
 	formData.append('action', "<%=isNew ? "create" : "update"%>");
 
     // Include dynamically added fields
@@ -477,12 +501,18 @@ document.getElementById('serviceForm').addEventListener('submit', async function
 
 	const imageInput = document.getElementById('imageUpload');
 	const selectedFiles = imageInput.files;
+	
+	if (selectedFiles.length > 0) {
+        loadingMessage.textContent = `Uploading ${selectedFiles.length} image${selectedFiles.length > 1 ? 's' : ''}...`;
+    }
+	
     for (const file of selectedFiles) {
         formData.append('images', file);
     }
 
 	const url = `${pageContext.request.contextPath}` + '/services';
 	console.log(url);
+	console.log("<%=isNew ? "create" : "update"%>")
 
     try {
         const response = await fetch(`${pageContext.request.contextPath}/services`, {
@@ -491,12 +521,21 @@ document.getElementById('serviceForm').addEventListener('submit', async function
         });
 
         if (response.ok) {
-			console.log("Service Created");
+        	loadingMessage.textContent = 'Redirecting...';
+        	const data = await response.json();
+            if (data.success) {
+                window.location.href = data.redirect;
+            } else {
+            	loadingOverlay.classList.add('hidden');
+                alert(data.error || 'Error creating service');
+            }
         } else {
+        	loadingOverlay.classList.add('hidden');
             const error = await response.text();
             alert('Error creating service: ' + error);
         }
     } catch (err) {
+    	loadingOverlay.classList.add('hidden');
         console.error('Error:', err);
         alert('Error submitting form.');
     }
@@ -519,8 +558,15 @@ document.addEventListener('DOMContentLoaded', function() {
 async function deleteAsset(assetId) {
     if (!confirm('Are you sure you want to delete this image?')) return;
     
+	 // Show loading overlay
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingMessage = document.getElementById('loadingMessage');
+    loadingOverlay.classList.remove('hidden');
+
+	loadingMessage.textContent = `Deleting image...`;
+
     try {
-        const response = await fetch('${pageContext.request.contextPath}/services', {
+        const response = await fetch(`${pageContext.request.contextPath}/services`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
@@ -529,13 +575,23 @@ async function deleteAsset(assetId) {
         });
         
         if (response.ok) {
-            location.reload();
-        } else {
-            alert('Failed to delete image');
+			loadingMessage.textContent = 'Redirecting...';
+            const data = await response.json();
+            if (data.success) {
+                window.location.href = data.redirect;
+            } else {
+            	loadingOverlay.classList.add('hidden');
+                alert(data.error || 'Error deleting image');
+            }
+		} else {
+        	loadingOverlay.classList.add('hidden');
+            const error = await response.text();
+            alert('Error Deleting Image: ' + error);
         }
     } catch (error) {
+		loadingOverlay.classList.add('hidden');
         console.error('Error:', error);
-        alert('Error deleting image');
+        alert('Error Deleting Image');
     }
 }
 <%}%>
