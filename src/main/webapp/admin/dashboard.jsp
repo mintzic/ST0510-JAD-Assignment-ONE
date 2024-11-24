@@ -48,7 +48,9 @@ request.setAttribute("activePage", contentPage);
 		</div>
 	</div>
 
+	<script src="<%= request.getContextPath() %>/admin/assets/js/serviceForm.js"></script>
 	<script>
+		// Dashboard script
       // Initialize Lucide icons
       lucide.createIcons();
 
