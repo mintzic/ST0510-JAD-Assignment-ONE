@@ -4,21 +4,26 @@
 <%@ page import="models.CategoryModel"%>
 <%@ page import="models.StatusModel"%>
 
+<%!private Object getService(List<Map<String, Object>> alist, String key) {
+    if (alist == null || alist.isEmpty()) {
+        return null;
+    }
+    for (Map<String, Object> list : alist) {
+        if (list.containsKey(key)) {
+            return list.get(key);
+        }
+    }
+    return null;
+}%>
 <%
-Map<String, Object> service = (Map<String, Object>) request.getAttribute("service");
+List<Map<String, Object>> services = (List<Map<String, Object>>) request.getAttribute("service");
 List<Map<String, Object>> assets = (List<Map<String, Object>>) request.getAttribute("assets");
 List<Map<String, Object>> categories = (List<Map<String, Object>>) request.getAttribute("categories");
 List<Map<String, Object>> statuses = (List<Map<String, Object>>) request.getAttribute("statuses");
 boolean isNew = services == null;
 
-if (service == null) {
-	service = new HashMap<>();
-	service.put("service_id", "");
-	service.put("name", "");
-	service.put("rate", "");
-	service.put("category_id", "");
-	service.put("status_id", "");
-	service.put("description", "");
+if (services == null) {
+	services = new ArrayList<>();
 }
 if (assets == null) {
 	assets = new ArrayList<>();
@@ -54,7 +59,7 @@ if (statuses == null) {
 		if (!isNew) {
 		%>
 		<input type="hidden" name="serviceId"
-			value="<%=service.get("service_id")%>">
+			value="<%= getService(services, "service_id") %>">
 		<%
 		}
 		%>
@@ -69,7 +74,7 @@ if (statuses == null) {
 							<i data-lucide="tag" class="h-4 w-4"></i> Service Name
 						</div>
 					</label> <input type="text" name="name"
-						value="<%=isNew ? "" : service.get("name")%>"
+						value="<%=isNew ? "" : getService(services, "name")%>"
 						class="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
 						required>
 				</div>
@@ -81,7 +86,7 @@ if (statuses == null) {
 							<i data-lucide="dollar-sign" class="h-4 w-4"></i> Rate ($/hr)
 						</div>
 					</label> <input type="number" name="rate"
-						value="<%=isNew ? "" : service.get("rate")%>" step="0.01" min="0"
+						value="<%=isNew ? "" : getService(services, "rate") %>" step="0.01" min="0"
 						class="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
 						required>
 				</div>
@@ -112,7 +117,7 @@ if (statuses == null) {
 								}
 								%>
 								<option value="<%=category.get("name")%>"
-									<%=!isNew && category.get("category_id").equals(service.get("category_id")) ? "selected" : ""%>>
+									<%=!isNew && category.get("category_id").equals(getService(services ,"category_id")) ? "selected" : ""%>>
 									<%=category.get("name")%>
 								</option>
 								<%
@@ -152,7 +157,7 @@ if (statuses == null) {
 							for (Map<String, Object> status : statuses) {
 							%>
 							<option value="<%=status.get("status_name")%>"
-								<%=!isNew && status.get("status_id").equals(service.get("status_id")) ? "selected" : ""%>>
+								<%=!isNew && status.get("status_id").equals(getService(services ,"status_id")) ? "selected" : ""%>>
 								<%=status.get("status_name")%>
 							</option>
 							<%
@@ -180,7 +185,7 @@ if (statuses == null) {
 				</label>
 				<textarea name="description" rows="4"
 					class="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-					required><%=isNew ? "" : service.get("description")%></textarea>
+					required><%=isNew ? "" : getService(services ,"description")%></textarea>
 			</div>
 		</div>
 
@@ -222,7 +227,7 @@ if (statuses == null) {
 			if (!isNew) {
 			%>
 			<button type="button"
-				onclick="confirmDeleteService(<%=service.get("service_id")%>)"
+				onclick="confirmDeleteService(<%=getService(services ,"service_id")%>)"
 				class="inline-flex items-center px-3 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700">
 				<i data-lucide="trash-2" class="h-4 w-4 mr-2"></i> Delete
 			</button>
@@ -286,6 +291,7 @@ if (!isNew) {
 %>
 
 <script>
+// Service Form script
 let selectedImages = [];
 let uploadErrors = [];
 
