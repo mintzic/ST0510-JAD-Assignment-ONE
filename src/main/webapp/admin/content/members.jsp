@@ -1,280 +1,419 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*" %>
-<%@ page import="java.text.SimpleDateFormat" %>
-<%
-List<Map<String, Object>> members = (List<Map<String, Object>>)request.getAttribute("members");
-String searchTerm = (String)request.getAttribute("searchTerm");
-int currentPage = (Integer)request.getAttribute("currentPage");
-int totalPages = (Integer)request.getAttribute("totalPages");
-int totalRecords = (Integer)request.getAttribute("totalRecords");
-SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+<%@page import="models.StatusModel"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+	pageEncoding="UTF-8"%>
+<%@ page import="java.util.*"%>
+<%@ page import="java.time.LocalDateTime"%>
+<%@ page import="services.Database"%>
+<%@ page import="java.text.SimpleDateFormat"%>
+<%@ page import="java.time.format.DateTimeFormatter"%>
+<%@ page import="java.time.LocalDateTime"%>
+<%@ page import="models.UserModel"%>
+
+<%!
+private String formatDateTime(Object dateTime) {
+    if (dateTime == null) return "";
+    
+    if (dateTime instanceof LocalDateTime) {
+        LocalDateTime localDateTime = (LocalDateTime) dateTime;
+        return localDateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    }
+    return dateTime.toString();
+}
 %>
 
-<div class="space-y-6">
-    <!-- Header Section -->
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-semibold text-gray-800">Member Management</h1>
-        <div class="flex space-x-3">
-            <form id="searchForm" class="flex space-x-3" onsubmit="handleSearch(event)">
-                <input type="text" name="search" value="<%=searchTerm != null ? searchTerm : ""%>"
-                    placeholder="Search members..."
-                    class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <button type="submit"
-                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                    Search
-                </button>
-            </form>
-            <button onclick="showAddMemberModal()"
-                class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center">
-                <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
-                Add Member
-            </button>
-        </div>
-    </div>
+<%
+// Get pagination parameters
+int currentPage = 1;
+String searchTerm = "";
+String statusFilter = "";
+String sortBy = "created_at";
+String sortOrder = "DESC";
+int pageSize = 10;
 
-    <!-- Members Table -->
-    <div class="bg-white rounded-lg shadow overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Name</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Email</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Status</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Joined Date</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    <% if (members != null) {
-                        for (Map<String, Object> member : members) { %>
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center">
-                                        <span class="text-sm font-medium text-gray-600">
-                                            <%= ((String)member.get("username")).substring(0, 2).toUpperCase() %>
-                                        </span>
-                                    </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">
-                                            <%= member.get("username") %>
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                <%= member.get("email") %>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                    <%= "active".equals(member.get("status_name")) ? 
-                                        "bg-green-100 text-green-800" : "bg-red-100 text-red-800" %>">
-                                    <%= member.get("status_name") %>
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                <%= dateFormat.format(member.get("created_at")) %>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 space-x-2">
-                                <button onclick="showEditMemberModal(<%= member.get("user_id") %>)"
-                                    class="text-blue-600 hover:text-blue-900">
-                                    <i data-lucide="edit" class="w-4 h-4"></i>
-                                </button>
-                                <button onclick="handleDeleteMember(<%= member.get("user_id") %>)"
-                                    class="text-red-600 hover:text-red-900">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    <% }
-                    } %>
-                </tbody>
-            </table>
-        </div>
+try {
+	if (request.getParameter("p") != null) {
+		currentPage = Integer.parseInt(request.getParameter("p"));
+	}
+	if (request.getParameter("search") != null) {
+		searchTerm = request.getParameter("search").trim();
+	}
+	if (request.getParameter("status") != null) {
+		statusFilter = request.getParameter("status");
+	}
+	if (request.getParameter("sort") != null) {
+		sortBy = request.getParameter("sort");
+	}
+	if (request.getParameter("order") != null) {
+		sortOrder = request.getParameter("order").toUpperCase();
+	}
 
-        <!-- Pagination -->
-        <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
-            <div class="flex-1 flex justify-between sm:hidden">
-                <button onclick="handlePageChange(<%= currentPage - 1 %>)"
-                    <%= currentPage == 1 ? "disabled" : "" %>
-                    class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 
-                        <%= currentPage == 1 ? "opacity-50 cursor-not-allowed" : "" %>">
-                    Previous
-                </button>
-                <button onclick="handlePageChange(<%= currentPage + 1 %>)"
-                    <%= currentPage == totalPages ? "disabled" : "" %>
-                    class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50
-                        <%= currentPage == totalPages ? "opacity-50 cursor-not-allowed" : "" %>">
-                    Next
-                </button>
-            </div>
-            <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                <div>
-                    <p class="text-sm text-gray-700">
-                        Showing page <span class="font-medium"><%= currentPage %></span> of
-                        <span class="font-medium"><%= totalPages %></span> pages
-                        (Total records: <%= totalRecords %>)
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
+	// Execute query
+	List<Map<String, Object>> members = UserModel.paginate(currentPage, searchTerm, statusFilter, sortBy, sortOrder, pageSize);
+
+	Map<String, Object> countResult = UserModel.paginateCount(searchTerm, statusFilter);
+
+	int totalRecords = ((Number) countResult.get("total")).intValue();
+	int totalPages = (int) Math.ceil(totalRecords * 1.0 / pageSize);
+
+	// Get status list for filter
+	ArrayList<String> roles = new ArrayList<>();
+	roles.add("Admin");
+	roles.add("Customer");
+	List<Map<String, Object>> statusList = StatusModel.getStatusListFilter(roles);
+			
+	String message = request.getParameter("message");
+	String error = request.getParameter("error");
+%>
+
+<!-- Messages -->
+<%
+if (message != null || error != null) {
+%>
+<div class="mb-4">
+	<%
+	if (message != null) {
+	%>
+	<div class="bg-green-100 border-l-4 border-green-500 p-4">
+		<div class="flex">
+			<div class="flex-shrink-0">
+				<i data-lucide="check-circle" class="h-5 w-5 text-green-500"></i>
+			</div>
+			<div class="ml-3">
+				<p class="text-sm text-green-700"><%=message%></p>
+			</div>
+		</div>
+	</div>
+	<%
+	}
+	%>
+	<%
+	if (error != null) {
+	%>
+	<div class="bg-red-100 border-l-4 border-red-500 p-4">
+		<div class="flex">
+			<div class="flex-shrink-0">
+				<i data-lucide="alert-circle" class="h-5 w-5 text-red-500"></i>
+			</div>
+			<div class="ml-3">
+				<p class="text-sm text-red-700"><%=error%></p>
+			</div>
+		</div>
+	</div>
+	<%
+	}
+	%>
+</div>
+<%
+}
+%>
+
+<!-- Search and Filter Section -->
+<div class="bg-white p-4 rounded-lg shadow mb-6">
+	<form method="GET" action="" class="space-y-4">
+		<input type="hidden" name="page" value="members">
+		<div class="flex gap-4">
+			<div class="flex-1 relative">
+				<span
+					class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+					<i data-lucide="search" class="h-5 w-5 text-gray-400"></i>
+				</span> <input type="text" name="search" value="<%=searchTerm%>"
+					class="block w-full pl-10 pr-12 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+					placeholder="Search by email or username...">
+			</div>
+			<select name="status"
+				class="rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+				<option value="">All Status</option>
+				<%
+				for (Map<String, Object> status : statusList) {
+				%>
+				<option value="<%=status.get("status_name")%>"
+					<%=status.get("status_name").equals(statusFilter) ? "selected" : ""%>>
+					<%=status.get("status_name")%>
+				</option>
+				<%
+				}
+				%>
+			</select>
+			<button type="submit"
+				class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+				<i data-lucide="filter" class="h-4 w-4"></i> <span>Search</span>
+			</button>
+		</div>
+	</form>
 </div>
 
-<!-- Member Modal -->
-<div id="memberModal" 
-    class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-medium text-gray-900" id="modalTitle">Add New Member</h3>
-            <button onclick="closeMemberModal()" class="text-gray-400 hover:text-gray-500">
-                <i data-lucide="x" class="w-6 h-6"></i>
-            </button>
-        </div>
-        <form id="memberForm" onsubmit="handleMemberSubmit(event)">
-            <input type="hidden" id="memberId" name="memberId">
-            <div class="space-y-4">
-                <div>
-                    <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
-                    <input type="text" id="username" name="username" required
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                </div>
-                <div>
-                    <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
-                    <input type="email" id="email" name="email" required
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                </div>
-                <div>
-                    <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
-                    <input type="password" id="password" name="password"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                    <p class="mt-1 text-sm text-gray-500" id="passwordHint">
-                        Leave blank to keep existing password when editing
-                    </p>
-                </div>
+<!-- Members Table -->
+<div class="bg-white rounded-lg shadow overflow-hidden">
+	<div class="overflow-x-auto">
+		<table class="min-w-full">
+			<thead class="bg-gray-50 border-b border-gray-200">
+				<tr>
+					<th class="px-6 py-3 text-left">
+						<div
+							class="flex items-center gap-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<i data-lucide="user" class="h-4 w-4"></i> User
+						</div>
+					</th>
+					<th class="px-6 py-3 text-left">
+						<div
+							class="flex items-center gap-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<i data-lucide="mail" class="h-4 w-4"></i> Email
+						</div>
+					</th>
+					<th class="px-6 py-3 text-left">
+						<div
+							class="flex items-center gap-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<i data-lucide="calendar" class="h-4 w-4"></i> Joined Date
+						</div>
+					</th>
+					<th class="px-6 py-3 text-left">
+						<div
+							class="flex items-center gap-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<i data-lucide="activity" class="h-4 w-4"></i> Status
+						</div>
+					</th>
+					<th class="px-6 py-3 text-left">
+						<div
+							class="flex items-center gap-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<i data-lucide="settings" class="h-4 w-4"></i> Actions
+						</div>
+					</th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-gray-200">
+				<%
+				if (members.isEmpty()) {
+				%>
+				<tr>
+					<td colspan="5" class="px-6 py-4 text-center text-gray-500">
+						No members found <%
+					if (!searchTerm.isEmpty() || !statusFilter.isEmpty()) {
+					%>
+						with the current filters <%
+					}
+					%>
+					</td>
+				</tr>
+				<%
+				} else {
+				for (Map<String, Object> member : members) {
+					String statusName = (String) member.get("status_name");
+					boolean isActive = "active".equalsIgnoreCase(statusName);
+				%>
+				<tr class="hover:bg-gray-50">
+					<td class="px-6 py-4 whitespace-nowrap">
+						<div class="flex items-center">
+							<div
+								class="h-8 w-8 rounded-full bg-gray-100 flex items-center justify-center">
+								<span class="text-sm font-medium text-gray-600"> <%
+ String username = (String) member.get("username");
+ if (username != null && !username.isEmpty()) {
+ 	out.print(username.substring(0, Math.min(2, username.length())).toUpperCase());
+ }
+ %>
+								</span>
+							</div>
+							<span class="ml-3 text-sm text-gray-900"><%=member.get("username")%></span>
+						</div>
+					</td>
+					<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+						<%=member.get("email")%>
+					</td>
+					<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+						<%=formatDateTime(member.get("created_at"))%>
+					</td>
+					<td class="px-6 py-4 whitespace-nowrap"><span
+						class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium
+                                <%=isActive ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"%>">
+							<%=statusName%>
+					</span></td>
+					<td class="px-6 py-4 whitespace-nowrap">
+						<div class="flex items-center gap-2">
+							<button onclick="showEditModal(<%=member.get("user_id")%>)"
+								class="inline-flex items-center p-1 text-blue-600 hover:text-blue-800 rounded-lg"
+								title="Edit">
+								<i data-lucide="edit" class="h-4 w-4"></i>
+							</button>
+							<%
+							if (isActive) {
+							%>
+							<button onclick="confirmBanMember(<%=member.get("user_id")%>)"
+								class="inline-flex items-center p-1 text-yellow-600 hover:text-yellow-800 rounded-lg"
+								title="Ban">
+								<i data-lucide="ban" class="h-4 w-4"></i>
+							</button>
+							<%
+							}
+							%>
+							<button onclick="confirmDeleteMember(<%=member.get("user_id")%>)"
+								class="inline-flex items-center p-1 text-red-600 hover:text-red-800 rounded-lg"
+								title="Delete">
+								<i data-lucide="trash-2" class="h-4 w-4"></i>
+							</button>
+						</div>
+					</td>
+				</tr>
+				<%
+				}
+				}
+				%>
+			</tbody>
+		</table>
+	</div>
+
+	<!-- Pagination -->
+	<%
+	if (totalPages > 1) {
+	%>
+	<div
+		class="border-t border-gray-200 px-4 py-3 flex items-center justify-between">
+		<!-- Your pagination code from sessions.jsp -->
+	</div>
+	<%
+	}
+	%>
+</div>
+
+<!-- Edit Member Modal -->
+<div id="editModal" class="<%=request.getParameter("action") != null && 
+    request.getParameter("action").equals("edit") ? "" : "hidden"%> fixed inset-0 bg-black bg-opacity-30 backdrop-blur-sm flex items-center justify-center">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
+        <h3 class="text-lg font-medium text-gray-900 mb-4">Edit Member</h3>
+        <%
+        List<Map<String, Object>> editMember = (List<Map<String, Object>>)request.getAttribute("editMember");
+        if (editMember != null) {
+			for (Map<String, Object> member : editMember) {
+        %>
+        <form id="editForm" method="POST" 
+            action="${pageContext.request.contextPath}/members" class="space-y-4">
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="userId" value="<%=member.get("user_id")%>">
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Username</label>
+                <input type="text" name="username" 
+                    value="<%=member.get("username")%>"
+                    class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500">
             </div>
-            <div class="mt-6 flex justify-end space-x-3">
-                <button type="button" onclick="closeMemberModal()"
-                    class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
-                    Cancel
-                </button>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Email</label>
+                <input type="email" name="email" 
+                    value="<%=member.get("email")%>"
+                    class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Status</label>
+                <select name="status"
+                    class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500">
+                    <% for (Map<String, Object> status : statusList) { %>
+                    <option value="<%=status.get("status_name")%>" 
+                        <%=status.get("status_name").equals(member.get("status_name")) ? "selected" : ""%>>
+                        <%=status.get("status_name")%>
+                    </option>
+                    <% }} %>
+                </select>
+            </div>
+
+            <div class="mt-5 flex justify-end gap-2">
                 <button type="submit"
-                    class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                    Save
+                    class="inline-flex justify-center items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    Update
                 </button>
+                <a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=members"
+                    class="inline-flex justify-center items-center px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500">
+                    Cancel
+                </a>
             </div>
         </form>
+        <% } %>
     </div>
 </div>
 
+<!-- Confirmation Modal -->
+<jsp:include page="../components/confirmModal.jsp" />
+
 <script>
+document.addEventListener('DOMContentLoaded', function() {
+	let pageContext = '<%=request.getContextPath()%>';
+	
     // Initialize Lucide icons
     lucide.createIcons();
-
-    function showAddMemberModal() {
-        document.getElementById('modalTitle').textContent = 'Add New Member';
-        document.getElementById('memberForm').reset();
-        document.getElementById('memberId').value = '';
-        document.getElementById('passwordHint').style.display = 'none';
-        document.getElementById('memberModal').classList.remove('hidden');
+    
+    // Show edit modal function
+    window.showEditModal = function(userId) {
+        window.location.href = '../members?action=get&userId=' + userId;
     }
-
-    function showEditMemberModal(memberId) {
-        document.getElementById('modalTitle').textContent = 'Edit Member';
-        document.getElementById('memberId').value = memberId;
-        document.getElementById('passwordHint').style.display = 'block';
+    
+ 	// Modal elements
+    const modal = document.getElementById('confirmModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+    const modalCancelBtn = document.getElementById('modalCancelBtn');
+    
+    // Modal functions
+    window.showModal = function(title, message, confirmCallback) {
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        modal.classList.remove('hidden');
         
-        // Fetch member data and populate form
-        fetch('${pageContext.request.contextPath}/admin-dashboard/members?action=get&id=' + memberId)
-            .then(response => response.json())
-            .then(data => {
-                document.getElementById('username').value = data.username;
-                document.getElementById('email').value = data.email;
-                document.getElementById('memberModal').classList.remove('hidden');
-            });
-    }
-
-    function closeMemberModal() {
-        document.getElementById('memberModal').classList.add('hidden');
-    }
-
-    function handleSearch(event) {
-        event.preventDefault();
-        const searchTerm = event.target.search.value.trim();
-        loadContent('${pageContext.request.contextPath}/admin-dashboard/members?search=' + encodeURIComponent(searchTerm));
-    }
-
-    function handlePageChange(page) {
-        if (page < 1 || page > <%= totalPages %>) return;
+        modalConfirmBtn.onclick = () => {
+            confirmCallback();
+            modal.classList.add('hidden');
+        };
         
-        const searchParam = '<%= searchTerm != null ? "&search=" + searchTerm : "" %>';
-        loadContent('${pageContext.request.contextPath}/admin-dashboard/members?page=' + page + searchParam);
-    }
+        modalCancelBtn.onclick = () => modal.classList.add('hidden');
+    };
 
-    function handleMemberSubmit(event) {
-        event.preventDefault();
-        const formData = new FormData(event.target);
-        const memberId = formData.get('memberId');
-        const action = memberId ? 'edit' : 'add';
-
-        fetch('${pageContext.request.contextPath}/admin-dashboard/members', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-            },
-            body: new URLSearchParams(formData)
-        })
-        .then(response => response.json())
-        .then(result => {
-            if (result.success) {
-                closeMemberModal();
-                loadContent(window.location.href);
-            } else {
-                alert(result.message || 'Operation failed');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('An error occurred');
-        });
-    }
-
-    function handleDeleteMember(memberId) {
-        if (!confirm('Are you sure you want to delete this member?')) {
-            return;
+    // Handle clicking outside modals to close them
+    window.onclick = function(event) {
+        if (event.target.classList.contains('fixed')) {
+            window.location.href = pageContext + '/admin/dashboard.jsp?page=members';
         }
-
-        fetch('${pageContext.request.contextPath}/admin-dashboard/members', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-            },
-            body: `action=delete&memberId=${memberId}`
-        })
-        .then(response => response.json())
-        .then(result => {
-            if (result.success) {
-                loadContent(window.location.href);
-            } else {
-                alert(result.message || 'Failed to delete member');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('An error occurred');
-        });
     }
+});
 
-    // Close modal when clicking outside
-    document.getElementById('memberModal').addEventListener('click', function(e) {
-        if (e.target === this) {
-            closeMemberModal();
+// Member action functions remain the same
+function confirmBanMember(userId) {
+    showModal(
+        'Ban Member',
+        'Are you sure you want to ban this member?',
+        () => {
+            window.location.href = '../members?action=ban&userId=' + userId;
         }
-    });
+    );
+}
+
+function confirmDeleteMember(userId) {
+    showModal(
+        'Delete Member',
+        'Are you sure you want to delete this member? This action cannot be undone.',
+        () => {
+            window.location.href = '../members?action=delete&userId=' + userId;
+        }
+    );
+}
 </script>
+
+<%
+} catch (Exception e) {
+e.printStackTrace();
+%>
+<div class="bg-red-100 border-l-4 border-red-500 p-4">
+	<div class="flex">
+		<div class="flex-shrink-0">
+			<i data-lucide="alert-circle" class="h-5 w-5 text-red-500"></i>
+		</div>
+		<div class="ml-3">
+			<p class="text-sm text-red-700">
+				Error loading members:
+				<%=e.getMessage()%>
+			</p>
+		</div>
+	</div>
+</div>
+<%
+}
+%>
