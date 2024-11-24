@@ -3,7 +3,7 @@ package models;
 import java.time.LocalDateTime;
 import java.util.*;
 import services.Database;
-/*import services.DynamicQueryBuilder;*/
+import services.DynamicQueryBuilder;
 import services.PasswordHasher;
 
 public class UserModel {
@@ -99,25 +99,26 @@ public class UserModel {
         }
     }
 
-	/*
-	 * public static UserModel getUserBySessionName(String sessionName) { Integer
-	 * statusId = StatusModel.create("Active").getStatusId(); String sql = """
-	 * SELECT u.* FROM sessions s JOIN users u ON s.user_id = u.user_id WHERE
-	 * s.session_name = ? AND s.status_id = ?; """;
-	 * 
-	 * Map<String, Object> result = Database.queryOne(sql, sessionName, statusId);
-	 * 
-	 * return result != null ? ResultMapper(result) : null; }
-	 */
+    public static UserModel getUserBySessionName(String sessionName) {
+        Integer statusId = StatusModel.create("Active").getStatusId();
+        String sql = """
+                SELECT u.* FROM sessions s
+                JOIN users u ON s.user_id = u.user_id
+                WHERE s.session_name = ? AND s.status_id = ?;
+                """;
 
-	/*
-	 * public static List<Map<String, Object>> getAll(int userId) { Map<String,
-	 * Object> conditions = new HashMap<>(); conditions.put("user_id", userId);
-	 * List<Map<String, Object>> result =
-	 * DynamicQueryBuilder.queryWithRelations("users", conditions);
-	 * 
-	 * return result; }
-	 */
+        Map<String, Object> result = Database.queryOne(sql, sessionName, statusId);
+
+        return result != null ? ResultMapper(result) : null;
+    }
+
+    public static List<Map<String, Object>> getAll(int userId) {
+        Map<String, Object> conditions = new HashMap<>();
+        conditions.put("user_id", userId);
+        List<Map<String, Object>> result = DynamicQueryBuilder.queryWithRelations("users", conditions);
+
+        return result;
+    }
 
     public static UserModel get(int userId) {
         String sql = """
@@ -162,13 +163,13 @@ public class UserModel {
         return Database.update(sql, fUsername, fEmail, fStatusId, userId);
     }
 
-	/*
-	 * public static boolean delete(int userId) { Map<String, Object> conditions =
-	 * new HashMap<>(); conditions.put("user_id", userId); boolean success =
-	 * DynamicQueryBuilder.deleteWithRelations("users", conditions);
-	 * 
-	 * return success; }
-	 */
+    public static boolean delete(int userId) {
+        Map<String, Object> conditions = new HashMap<>();
+        conditions.put("user_id", userId);
+        boolean success = DynamicQueryBuilder.deleteWithRelations("users", conditions);
+
+        return success;
+    }
 
     public static List<Map<String, Object>> paginate(int currentPage, String searchTerm, String statusFilter,
             String sortBy, String sortOrder, int pageSize) {
@@ -226,15 +227,13 @@ public class UserModel {
         user.setUpdatedAt((LocalDateTime) result.get("updated_at"));
         return user;
     }
-    
- // Add these methods to your UserModel class
 
     /**
      * Get profile information including contact and address details
      */
     public static Map<String, Object> getProfileById(int userId) {
         String sql = """
-                SELECT 
+                SELECT
                     u.user_id, u.username, u.email,
                     p.first_name, p.last_name,
                     c.contact_value as phone,
@@ -244,16 +243,16 @@ public class UserModel {
                 LEFT JOIN profile p ON u.user_id = p.user_id
                 LEFT JOIN contact c ON p.profile_id = c.profile_id
                     AND c.contact_type_id = (
-                        SELECT content_type_id 
-                        FROM content_type 
-                        WHERE content_type_name = 'Phone' 
+                        SELECT content_type_id
+                        FROM content_type
+                        WHERE content_type_name = 'Phone'
                         LIMIT 1
                     )
                 LEFT JOIN address a ON p.profile_id = a.profile_id
                     AND a.is_primary = true
                 WHERE u.user_id = ?
                 """;
-        
+
         try {
             Map<String, Object> result = Database.queryOne(sql, userId);
             return result != null ? result : new HashMap<>();
@@ -280,17 +279,18 @@ public class UserModel {
     /**
      * Update profile information
      */
-    public static boolean updateProfile(int userId, String firstName, String lastName, 
-            String phone, String address1, String address2, String postalCode, 
+    public static boolean updateProfile(int userId, String firstName, String lastName,
+            String phone, String address1, String address2, String postalCode,
             String city, String country) {
-        
+
         try {
             int profileId = getProfileId(userId);
             if (profileId == -1) {
                 // Profile doesn't exist, create it
                 String createProfileSql = "INSERT INTO profile (user_id, first_name, last_name) VALUES (?, ?, ?)";
                 profileId = Database.insert(createProfileSql, userId, firstName, lastName);
-                if (profileId == -1) return false;
+                if (profileId == -1)
+                    return false;
             } else {
                 // Update existing profile
                 String updateProfileSql = "UPDATE profile SET first_name = ?, last_name = ? WHERE profile_id = ?";
@@ -301,9 +301,9 @@ public class UserModel {
 
             // Handle phone number
             String phoneCheckSql = """
-                    SELECT c.contact_id 
-                    FROM contact c 
-                    JOIN content_type ct ON c.contact_type_id = ct.content_type_id 
+                    SELECT c.contact_id
+                    FROM contact c
+                    JOIN content_type ct ON c.contact_type_id = ct.content_type_id
                     WHERE c.profile_id = ? AND ct.content_type_name = 'Phone'
                     """;
             Map<String, Object> phoneContact = Database.queryOne(phoneCheckSql, profileId);
@@ -318,7 +318,7 @@ public class UserModel {
                 Map<String, Object> phoneType = Database.queryOne(getPhoneTypeIdSql);
                 if (phoneType != null) {
                     String insertPhoneSql = """
-                            INSERT INTO contact (profile_id, contact_type_id, contact_value, is_primary) 
+                            INSERT INTO contact (profile_id, contact_type_id, contact_value, is_primary)
                             VALUES (?, ?, ?, true)
                             """;
                     Database.insert(insertPhoneSql, profileId, phoneType.get("content_type_id"), phone);
@@ -332,18 +332,18 @@ public class UserModel {
             if (existingAddress != null) {
                 // Update existing address
                 String updateAddressSql = """
-                        UPDATE address SET 
-                            address_line1 = ?, address_line2 = ?, 
-                            postal_code = ?, city = ?, country = ? 
+                        UPDATE address SET
+                            address_line1 = ?, address_line2 = ?,
+                            postal_code = ?, city = ?, country = ?
                         WHERE address_id = ?
                         """;
-                Database.update(updateAddressSql, address1, address2, postalCode, city, country, 
+                Database.update(updateAddressSql, address1, address2, postalCode, city, country,
                         existingAddress.get("address_id"));
             } else {
                 // Insert new address
                 String insertAddressSql = """
                         INSERT INTO address (
-                            profile_id, address_line1, address_line2, 
+                            profile_id, address_line1, address_line2,
                             postal_code, city, country, is_primary
                         ) VALUES (?, ?, ?, ?, ?, ?, true)
                         """;
@@ -363,13 +363,14 @@ public class UserModel {
     public static boolean deleteProfile(int userId) {
         try {
             int profileId = getProfileId(userId);
-            if (profileId == -1) return false;
+            if (profileId == -1)
+                return false;
 
             // Delete in reverse order of dependencies
             String[] deleteSqls = {
-                "DELETE FROM contact WHERE profile_id = ?",
-                "DELETE FROM address WHERE profile_id = ?",
-                "DELETE FROM profile WHERE profile_id = ?"
+                    "DELETE FROM contact WHERE profile_id = ?",
+                    "DELETE FROM address WHERE profile_id = ?",
+                    "DELETE FROM profile WHERE profile_id = ?"
             };
 
             for (String sql : deleteSqls) {

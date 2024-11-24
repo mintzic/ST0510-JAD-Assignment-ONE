@@ -1,15 +1,19 @@
 package servlets;
 
+import java.io.IOException;
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.*;
-import services.Database;
-import services.PasswordHasher;
-import java.io.IOException;
-import java.util.*;
-import java.util.UUID;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import models.SessionModel;
+import models.StatusModel;
+import models.UserModel;
 
-@WebServlet("/auth-admin/*")
+@WebServlet("/auth-admin")
 public class AuthAdmin extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
@@ -17,13 +21,14 @@ public class AuthAdmin extends HttpServlet {
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 
-		String pathInfo = request.getPathInfo();
-		if ("/logout".equals(pathInfo)) {
+		String action = request.getParameter("action");
+
+		if ("logout".equals(action)) {
 			handleLogout(request, response);
-		} else if ("/ping".equals(pathInfo)) {
+		} else if ("ping".equals(action)) {
 			handlePing(request, response);
 		} else {
-			response.sendError(HttpServletResponse.SC_NOT_FOUND);
+			response.sendRedirect(request.getContextPath() + "/admin/login.jsp");
 		}
 	}
 
@@ -41,22 +46,18 @@ public class AuthAdmin extends HttpServlet {
 				return;
 			}
 
-			// Authenticate user
-			String sql = "SELECT * FROM users WHERE username = ? AND role = 'admin'";
-			Map<String, Object> user = Database.queryOne(sql, username);
+			UserModel user = UserModel.consoleLogin(username, password);
+			// Get the user's status
+			Integer statusId = StatusModel.create("Active").getStatusId();
 
-			if (user != null && PasswordHasher.verifyPassword(password, (String) user.get("password"))) {
+			if (user != null && statusId != null) {
 				// Create database session
-				String sessionName = UUID.randomUUID().toString();
-				sql = "INSERT INTO sessions (user_id, session_name, status_id, created_at) "
-						+ "VALUES (?, ?, 1, NOW())";
+				String sessionName = SessionModel.create(user.getUserId(), statusId).getSessionName();
 
-				int sessionId = Database.insert(sql, user.get("user_id"), sessionName);
-
-				if (sessionId > 0) {
+				if (sessionName != null) {
 					// Create HTTP session
 					HttpSession session = request.getSession(true);
-					session.setAttribute("adminUser", user.get("username"));
+					session.setAttribute("adminUser", user.getUsername());
 					session.setAttribute("adminAuthenticated", true);
 					session.setAttribute("sessionName", sessionName);
 					session.setMaxInactiveInterval(30 * 60); // 30 minutes
@@ -81,6 +82,7 @@ public class AuthAdmin extends HttpServlet {
 			e.printStackTrace();
 			sendError(request, response, "An error occurred during login");
 		}
+
 	}
 
 	private void handleLogout(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -88,9 +90,7 @@ public class AuthAdmin extends HttpServlet {
 		if (session != null) {
 			String sessionName = (String) session.getAttribute("sessionName");
 			if (sessionName != null) {
-				// Invalidate database session
-				String sql = "UPDATE sessions SET status_id = 2 WHERE session_name = ?";
-				Database.update(sql, sessionName);
+				SessionModel.invalidate(sessionName);
 			}
 			session.invalidate();
 		}
