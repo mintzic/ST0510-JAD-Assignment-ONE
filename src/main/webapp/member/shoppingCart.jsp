@@ -16,13 +16,11 @@
     
     <%
         // Check if user is logged in
-        //if (session.getAttribute("userId") == null) {
-            //response.sendRedirect("login.jsp");
-            //return;
-        //}
+        if (session.getAttribute("userId") == null) {
+            response.sendRedirect("login.jsp");
+            return;
+        }
         
-        //int userId = (int) session.getAttribute("userId");
-        int userId = 1;
         List<Map<String, Object>> cartItems = BookingModel.getCartItems(userId);
         //List<Map<String, Object>> recommendedServices = BookingModel.getRecommendedServices(userId);
         
@@ -46,7 +44,7 @@
                     <div class="bg-white rounded-lg p-8 text-center">
                         <h2 class="text-2xl font-bold mb-4">Your cart is empty</h2>
                         <p class="text-gray-600 mb-6">Browse our services and add some to your cart!</p>
-                        <a href="services.jsp" 
+                        <a href="${pageContext.request.contextPath}/public/services.jsp" 
                            class="inline-block px-6 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
                             View Services
                         </a>

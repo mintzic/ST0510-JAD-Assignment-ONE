@@ -7,8 +7,8 @@
     <title>Sign In - JanitorPro</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
 </head>
-<body class="bg-gray-50 ">
-<%@ include file="../common/navigation_public.jsp" %>
+<body class="bg-gray-50">
+    <%@ include file="../common/navigation_public.jsp" %>
 
     <div class="min-h-screen flex">
         <!-- Left side with image -->
@@ -28,24 +28,40 @@
             <div class="w-full max-w-md">
                 <h2 class="text-4xl font-bold mb-8">Sign in</h2>
                 
-                <form action="${pageContext.request.contextPath}/AuthUserLogin" method="post" class="space-y-6">
+                <!-- Error Message Display -->
+				<% String error = request.getParameter("error");
+				   if (error != null && !error.trim().isEmpty()) { %>
+				    <div class="mb-4 p-4 rounded-lg bg-red-100 border border-red-400 text-red-700">
+				        <%= error %>
+				    </div>
+				<% } %>
+                
+                <form action="${pageContext.request.contextPath}/AuthUserLogin" method="post" class="space-y-6" onsubmit="return validateForm()">
                     <div>
-                        <label class="block text-gray-700 mb-2">User name or email address</label>
-                        <input type="text" name="username" required
+                        <label class="block text-gray-700 mb-2" for="username">Username or email address</label>
+                        <input type="text" 
+                               id="username"
+                               name="username" 
+                               required
                                class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition-all">
                     </div>
 
                     <div class="relative">
-                        <label class="block text-gray-700 mb-2">Your password</label>
-                        <input type="password" name="password" required
+                        <label class="block text-gray-700 mb-2" for="password">Password</label>
+                        <input type="password" 
+                               id="password"
+                               name="password" 
+                               required
                                class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition-all">
-                        <button type="button" class="absolute right-3 top-10 text-gray-500 hover:text-gray-700">
-                            Hide
+                        <button type="button" 
+                                onclick="togglePassword()"
+                                class="absolute right-3 top-10 text-gray-500 hover:text-gray-700 focus:outline-none">
+                            <span id="passwordToggleText">Show</span>
                         </button>
                     </div>
 
                     <div class="text-right">
-                        <a href="forgot-password.jsp" class="text-gray-600 hover:text-gray-800">Forget your password</a>
+                        <a href="forgot-password.jsp" class="text-gray-600 hover:text-gray-800">Forgot your password?</a>
                     </div>
 
                     <button type="submit" 
@@ -61,5 +77,31 @@
             </div>
         </div>
     </div>
+
+    <script>
+    function validateForm() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        
+        if (!username || !password) {
+            alert('Please enter both username and password');
+            return false;
+        }
+        return true;
+    }
+
+    function togglePassword() {
+        const passwordInput = document.getElementById('password');
+        const toggleText = document.getElementById('passwordToggleText');
+        
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            toggleText.textContent = 'Hide';
+        } else {
+            passwordInput.type = 'password';
+            toggleText.textContent = 'Show';
+        }
+    }
+    </script>
 </body>
 </html>

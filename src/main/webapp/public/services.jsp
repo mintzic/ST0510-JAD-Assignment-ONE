@@ -53,32 +53,44 @@
             </div>
         </div>
 
-        <!-- Services Grid -->
-        <div id="servicesView" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <% 
-            List<Map<String, Object>> services = ServiceModel.getAllServices();
-            for (Map<String, Object> service : services) { 
-            %>
-                <div class="service-card bg-white rounded-lg p-6 shadow-sm hover:shadow-md transition-shadow" 
-                     data-category="<%= service.get("category_id") %>">
-                    <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-2xl font-bold"><%= service.get("name") %></h3>
-                        <div class="bg-green-100 px-3 py-1 rounded-full">
-                            <span class="text-green-800">$<%= service.get("rate") %>/hr</span>
-                        </div>
-                    </div>
-                    <p class="text-gray-600 mb-4"><%= service.get("description") %></p>
-                    <div class="flex justify-between items-center">
-                        <form method="post" action="${pageContext.request.contextPath}/member/booking.jsp">
-                        	<input type="hidden" name="serviceId" value="<%= service.get("service_id") %>">
-                        	<button type="submit" class="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-lg transition-colors">
-                				Book Now
-            				</button>
-                        </form>
-                    </div>
-                </div>
-            <% } %>
-        </div>
+		<!-- Services Grid -->
+		<div id="servicesView" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+		    <% 
+		    List<Map<String, Object>> services = ServiceModel.getAllServices();
+		    for (Map<String, Object> service : services) { 
+		        String assetUrl = service.get("asset_url") != null ? 
+		            (String)service.get("asset_url") : 
+		            request.getContextPath() + "/assets/images/default-service.jpg"; // Add a default image
+		    %>
+		        <div class="service-card bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow" 
+		             data-category="<%= service.get("category_id") %>">
+		            <!-- Add image section -->
+		            <div class="w-full h-48 overflow-hidden">
+		                <img src="<%= assetUrl %>" 
+		                     alt="<%= service.get("name") %>"
+		                     class="w-full h-full object-cover">
+		            </div>
+		            
+		            <div class="p-6">
+		                <div class="flex justify-between items-start mb-4">
+		                    <h3 class="text-2xl font-bold"><%= service.get("name") %></h3>
+		                    <div class="bg-green-100 px-3 py-1 rounded-full">
+		                        <span class="text-green-800">$<%= service.get("rate") %>/hr</span>
+		                    </div>
+		                </div>
+		                <p class="text-gray-600 mb-4"><%= service.get("description") %></p>
+		                <div class="flex justify-between items-center">
+		                    <form method="post" action="${pageContext.request.contextPath}/member/booking.jsp">
+		                        <input type="hidden" name="serviceId" value="<%= service.get("service_id") %>">
+		                        <button type="submit" class="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-lg transition-colors">
+		                            Book Now
+		                        </button>
+		                    </form>
+		                </div>
+		            </div>
+		        </div>
+		    <% } %>
+		</div>
 
         <!-- Back Button -->
         <div id="backButton" class="hidden mt-8 text-center">

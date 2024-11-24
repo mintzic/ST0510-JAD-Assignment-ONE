@@ -141,6 +141,26 @@ public class Database {
 			return pstmt.executeUpdate() > 0;
 		}
 	}
+	
+	public static Integer insertInTransaction(String sql, Object... params) throws SQLException {
+		Connection conn = currentTransaction.get();
+		if (conn == null) {
+			throw new SQLException("No active transaction");
+		}
+
+		try (PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+			setParameters(pstmt, params);
+			int affectedRows = pstmt.executeUpdate();
+
+			if (affectedRows > 0) {
+				ResultSet rs = pstmt.getGeneratedKeys();
+				if (rs.next()) {
+					return rs.getInt(1);
+				}
+			}
+		}
+		return null;
+	}
 
 	public static Integer insertInTransaction(String sql, Object... params) throws SQLException {
 		Connection conn = currentTransaction.get();

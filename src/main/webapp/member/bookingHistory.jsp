@@ -14,7 +14,6 @@
     <%@ include file="../common/navigation_public.jsp" %>
 
     <%
-        int userId = 1;
         List<Map<String, Object>> allBookings = BookingModel.getAllBookings(1);
         List<Map<String, Object>> upcomingBookings = new ArrayList<>();
         List<Map<String, Object>> completedBookings = new ArrayList<>();
@@ -112,7 +111,7 @@
                             <!-- Similar booking card structure as above -->
                             <div class="flex items-start justify-between mb-4">
                                 <div>
-                                    <h3 class="text-lg font-bold"><%= booking.get("service_name") %></h3>
+                                    <h3 class="text-lg font-bold"><%= booking.get("name") %></h3>
                                     <p class="text-gray-500">
                                         <%= booking.get("booking_reference") %> - 
                                         <%= booking.get("plan_name") %>
@@ -130,7 +129,7 @@
                                 </div>
                                 <div>
                                     <p class="text-sm text-gray-500">Duration</p>
-                                    <p class="font-medium"><%= booking.get("hours") %> hours</p>
+                                    <p class="font-medium"><%= booking.get("hour") %> hours</p>
                                 </div>
                                 <div>
                                     <p class="text-sm text-gray-500">Total Amount</p>

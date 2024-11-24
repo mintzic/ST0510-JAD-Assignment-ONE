@@ -11,10 +11,13 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
 </head>
 <body class="bg-gray-50"> 
-    <%
-        // Get userId from session
-        int userId = 1; // Replace with actual session management
-        
+    <%@ include file="../common/navigation_public.jsp" %>
+
+    <%  
+	    if (session.getAttribute("userId") == null) {
+	        response.sendRedirect("login.jsp");
+	        return;
+	    }
         // Check if we're in edit mode
         boolean isEditMode = "true".equals(request.getParameter("edit"));
         
@@ -37,7 +40,6 @@
         String city = (String) profile.get("city");
         String country = (String) profile.get("country");
     %>
-    <%@ include file="../common/navigation_public.jsp" %>
     <main class="container mx-auto px-4 py-8">
         <div class="max-w-3xl mx-auto">
             <!-- Messages -->
