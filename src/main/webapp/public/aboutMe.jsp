@@ -142,7 +142,7 @@
         <!-- Call to Action -->
         <section class="text-center">
             <h2 class="text-3xl font-bold mb-6">Ready to Experience Our Service?</h2>
-            <a href="<%=request.getContextPath()%>/member/booking.jsp" 
+            <a href="<%=request.getContextPath()%>/public/services.jsp" 
                class="inline-block px-8 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
                 Book Now
             </a>

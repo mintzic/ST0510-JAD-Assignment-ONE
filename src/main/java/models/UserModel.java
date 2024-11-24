@@ -227,4 +227,162 @@ public class UserModel {
         user.setUpdatedAt((LocalDateTime) result.get("updated_at"));
         return user;
     }
+
+    /**
+     * Get profile information including contact and address details
+     */
+    public static Map<String, Object> getProfileById(int userId) {
+        String sql = """
+                SELECT
+                    u.user_id, u.username, u.email,
+                    p.first_name, p.last_name,
+                    c.contact_value as phone,
+                    a.address_line1, a.address_line2,
+                    a.postal_code, a.city, a.country
+                FROM users u
+                LEFT JOIN profile p ON u.user_id = p.user_id
+                LEFT JOIN contact c ON p.profile_id = c.profile_id
+                    AND c.contact_type_id = (
+                        SELECT content_type_id
+                        FROM content_type
+                        WHERE content_type_name = 'Phone'
+                        LIMIT 1
+                    )
+                LEFT JOIN address a ON p.profile_id = a.profile_id
+                    AND a.is_primary = true
+                WHERE u.user_id = ?
+                """;
+
+        try {
+            Map<String, Object> result = Database.queryOne(sql, userId);
+            return result != null ? result : new HashMap<>();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new HashMap<>();
+        }
+    }
+
+    /**
+     * Get profile ID by user ID
+     */
+    public static int getProfileId(int userId) {
+        String sql = "SELECT profile_id FROM profile WHERE user_id = ?";
+        try {
+            Map<String, Object> result = Database.queryOne(sql, userId);
+            return result != null ? ((Number) result.get("profile_id")).intValue() : -1;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return -1;
+        }
+    }
+
+    /**
+     * Update profile information
+     */
+    public static boolean updateProfile(int userId, String firstName, String lastName,
+            String phone, String address1, String address2, String postalCode,
+            String city, String country) {
+
+        try {
+            int profileId = getProfileId(userId);
+            if (profileId == -1) {
+                // Profile doesn't exist, create it
+                String createProfileSql = "INSERT INTO profile (user_id, first_name, last_name) VALUES (?, ?, ?)";
+                profileId = Database.insert(createProfileSql, userId, firstName, lastName);
+                if (profileId == -1)
+                    return false;
+            } else {
+                // Update existing profile
+                String updateProfileSql = "UPDATE profile SET first_name = ?, last_name = ? WHERE profile_id = ?";
+                if (!Database.update(updateProfileSql, firstName, lastName, profileId)) {
+                    return false;
+                }
+            }
+
+            // Handle phone number
+            String phoneCheckSql = """
+                    SELECT c.contact_id
+                    FROM contact c
+                    JOIN content_type ct ON c.contact_type_id = ct.content_type_id
+                    WHERE c.profile_id = ? AND ct.content_type_name = 'Phone'
+                    """;
+            Map<String, Object> phoneContact = Database.queryOne(phoneCheckSql, profileId);
+
+            if (phoneContact != null) {
+                // Update existing phone
+                String updatePhoneSql = "UPDATE contact SET contact_value = ? WHERE contact_id = ?";
+                Database.update(updatePhoneSql, phone, phoneContact.get("contact_id"));
+            } else {
+                // Insert new phone
+                String getPhoneTypeIdSql = "SELECT content_type_id FROM content_type WHERE content_type_name = 'Phone'";
+                Map<String, Object> phoneType = Database.queryOne(getPhoneTypeIdSql);
+                if (phoneType != null) {
+                    String insertPhoneSql = """
+                            INSERT INTO contact (profile_id, contact_type_id, contact_value, is_primary)
+                            VALUES (?, ?, ?, true)
+                            """;
+                    Database.insert(insertPhoneSql, profileId, phoneType.get("content_type_id"), phone);
+                }
+            }
+
+            // Handle address
+            String addressCheckSql = "SELECT address_id FROM address WHERE profile_id = ? AND is_primary = true";
+            Map<String, Object> existingAddress = Database.queryOne(addressCheckSql, profileId);
+
+            if (existingAddress != null) {
+                // Update existing address
+                String updateAddressSql = """
+                        UPDATE address SET
+                            address_line1 = ?, address_line2 = ?,
+                            postal_code = ?, city = ?, country = ?
+                        WHERE address_id = ?
+                        """;
+                Database.update(updateAddressSql, address1, address2, postalCode, city, country,
+                        existingAddress.get("address_id"));
+            } else {
+                // Insert new address
+                String insertAddressSql = """
+                        INSERT INTO address (
+                            profile_id, address_line1, address_line2,
+                            postal_code, city, country, is_primary
+                        ) VALUES (?, ?, ?, ?, ?, ?, true)
+                        """;
+                Database.insert(insertAddressSql, profileId, address1, address2, postalCode, city, country);
+            }
+
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    /**
+     * Delete profile and related information
+     */
+    public static boolean deleteProfile(int userId) {
+        try {
+            int profileId = getProfileId(userId);
+            if (profileId == -1)
+                return false;
+
+            // Delete in reverse order of dependencies
+            String[] deleteSqls = {
+                    "DELETE FROM contact WHERE profile_id = ?",
+                    "DELETE FROM address WHERE profile_id = ?",
+                    "DELETE FROM profile WHERE profile_id = ?"
+            };
+
+            for (String sql : deleteSqls) {
+                if (!Database.delete(sql, profileId)) {
+                    return false;
+                }
+            }
+
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
 }

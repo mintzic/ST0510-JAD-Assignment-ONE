@@ -24,7 +24,7 @@
                             Experience top-quality cleaning services tailored to your needs. 
                             Our professional team ensures your space is spotless and sanitized.
                         </p>
-                        <a href="booking.jsp" class="bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-semibold py-3 px-8 rounded-full">
+                        <a href="${pageContext.request.contextPath}/public/services.jsp" class="bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-semibold py-3 px-8 rounded-full">
                             Book Now
                         </a>
                     </div>

@@ -1,110 +1,147 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="models.BookingModel"%>
+<%@ page import="models.UserModel" %>
+<%@ page import="java.util.*"%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Booking History - JanitorPro</title>
+    <title>My Bookings - JanitorPro</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
 </head>
 <body class="bg-gray-50">
-    <main class="container mx-auto px-4 py-20">
-        <div class="max-w-4xl mx-auto">
-            <div class="flex justify-between items-center mb-8">
-                <h1 class="text-3xl font-bold">Booking History</h1>
-                <div>
-                    <select class="px-4 py-2 rounded-lg border border-gray-300">
-                        <option>All Services</option>
-                        <option>House Cleaning</option>
-                        <option>Office Cleaning</option>
-                        <option>Carpet Cleaning</option>
-                    </select>
-                </div>
-            </div>
+    <%@ include file="../common/navigation_public.jsp" %>
 
-            <!-- Bookings List -->
-            <div class="space-y-6">
-                <!-- Active Booking -->
-                <div class="bg-white rounded-lg p-6 shadow-sm">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <span class="text-green-500 font-medium">Active</span>
-                            <h3 class="text-xl font-bold">House Cleaning</h3>
-                        </div>
-                        <span class="px-4 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
-                            Weekly
-                        </span>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                        <div>
-                            <p class="text-gray-600">Next Service</p>
-                            <p class="font-medium">Dec 25, 2024</p>
-                        </div>
-                        <div>
-                            <p class="text-gray-600">Time</p>
-                            <p class="font-medium">10:00 AM</p>
-                        </div>
-                        <div>
-                            <p class="text-gray-600">Duration</p>
-                            <p class="font-medium">3 hours</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-4">
-                        <button class="text-blue-500 hover:text-blue-700">Reschedule</button>
-                        <button class="text-red-500 hover:text-red-700">Cancel</button>
-                    </div>
-                </div>
+    <%
+        int userId = 1;
+        List<Map<String, Object>> allBookings = BookingModel.getAllBookings(1);
+        List<Map<String, Object>> upcomingBookings = new ArrayList<>();
+        List<Map<String, Object>> completedBookings = new ArrayList<>();
+        
+        for (Map<String, Object> booking : allBookings) {
+            String statusName = (String) booking.get("status_name");
+            if (BookingModel.isCompletedBooking(statusName)) {
+                completedBookings.add(booking);
+            } else {
+                upcomingBookings.add(booking);
+            }
+        }
+    %>
 
-                <!-- Past Bookings -->
-                <% 
-                    // Simulated booking data - replace with actual data from database
-                    String[] dates = {"Dec 18, 2024", "Dec 11, 2024", "Dec 4, 2024"};
-                    for(String date : dates) {
-                %>
-                <div class="bg-white rounded-lg p-6 shadow-sm">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <span class="text-gray-500 font-medium">Completed</span>
-                            <h3 class="text-xl font-bold">House Cleaning</h3>
-                        </div>
-                        <span class="px-4 py-1 bg-gray-100 text-gray-800 rounded-full text-sm">
-                            Weekly
-                        </span>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                        <div>
-                            <p class="text-gray-600">Service Date</p>
-                            <p class="font-medium"><%=date%></p>
-                        </div>
-                        <div>
-                            <p class="text-gray-600">Time</p>
-                            <p class="font-medium">10:00 AM</p>
-                        </div>
-                        <div>
-                            <p class="text-gray-600">Duration</p>
-                            <p class="font-medium">3 hours</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-4">
-                        <button class="text-blue-500 hover:text-blue-700">View Details</button>
-                        <button class="text-green-500 hover:text-green-700">Book Again</button>
-                    </div>
-                </div>
-                <% } %>
-            </div>
+    <main class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold mb-8">My Bookings</h1>
 
-            <!-- Pagination -->
-            <div class="flex justify-center mt-8 gap-2">
-                <button class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">Previous</button>
-                <button class="px-4 py-2 rounded-lg bg-blue-500 text-white">1</button>
-                <button class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">2</button>
-                <button class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">3</button>
-                <button class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50">Next</button>
+        <!-- Upcoming Bookings Section -->
+        <details open class="mb-8">
+            <summary class="cursor-pointer p-4 bg-white rounded-lg shadow-sm border-b-2 border-yellow-500 text-lg font-medium">
+                Upcoming Bookings (<%= upcomingBookings.size() %>)
+            </summary>
+            
+            <div class="mt-4 space-y-6">
+                <% if (upcomingBookings.isEmpty()) { %>
+                    <div class="text-center py-12">
+                        <h3 class="text-xl font-medium text-gray-900 mb-2">No upcoming bookings</h3>
+                        <p class="text-gray-500 mb-6">Book a service to get started!</p>
+                        <a href="services.jsp" 
+                           class="inline-block px-6 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
+                            Browse Services
+                        </a>
+                    </div>
+                <% } else { 
+                    for (Map<String, Object> booking : upcomingBookings) { %>
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div>
+                                    <h3 class="text-lg font-bold"><%= booking.get("name") %></h3>
+                                    <p class="text-gray-500">
+                                        <%= booking.get("booking_reference") %> - 
+                                        <%= booking.get("plan_name") %>
+                                    </p>
+                                </div>
+                                <span class="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
+                                    <%= booking.get("status_name") %>
+                                </span>
+                            </div>
+                            
+                            <div class="grid md:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <p class="text-sm text-gray-500">Service Date</p>
+                                    <p class="font-medium"><%= booking.get("service_date") %></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500">Duration</p>
+                                    <p class="font-medium"><%= booking.get("hour") %> hours</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500">Total Amount</p>
+                                    <p class="font-medium">$<%= String.format("%.2f", booking.get("total_price")) %></p>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-4">
+                                <form action="cancelBooking.jsp" method="POST" class="inline">
+                                    <input type="hidden" name="bookingId" value="<%= booking.get("booking_id") %>">
+                                    <button type="submit" 
+                                            class="text-red-600 hover:text-red-800 text-sm font-medium"
+                                            onclick="return confirm('Are you sure you want to cancel this booking?')">
+                                        Cancel Booking
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    <% }
+                } %>
             </div>
-        </div>
+        </details>
+
+        <!-- Completed Bookings Section -->
+        <details class="mb-8">
+            <summary class="cursor-pointer p-4 bg-white rounded-lg shadow-sm border-b-2 border-gray-200 text-lg font-medium hover:border-gray-300">
+                Completed Bookings (<%= completedBookings.size() %>)
+            </summary>
+            
+            <div class="mt-4 space-y-6">
+                <% if (completedBookings.isEmpty()) { %>
+                    <div class="text-center py-12">
+                        <h3 class="text-xl font-medium text-gray-900">No completed bookings yet</h3>
+                    </div>
+                <% } else { 
+                    for (Map<String, Object> booking : completedBookings) { %>
+                        <div class="bg-white rounded-lg shadow-sm p-6">
+                            <!-- Similar booking card structure as above -->
+                            <div class="flex items-start justify-between mb-4">
+                                <div>
+                                    <h3 class="text-lg font-bold"><%= booking.get("service_name") %></h3>
+                                    <p class="text-gray-500">
+                                        <%= booking.get("booking_reference") %> - 
+                                        <%= booking.get("plan_name") %>
+                                    </p>
+                                </div>
+                                <span class="inline-block px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm">
+                                    <%= booking.get("status_name") %>
+                                </span>
+                            </div>
+                            
+                            <div class="grid md:grid-cols-3 gap-4">
+                                <div>
+                                    <p class="text-sm text-gray-500">Service Date</p>
+                                    <p class="font-medium"><%= booking.get("service_date") %></p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500">Duration</p>
+                                    <p class="font-medium"><%= booking.get("hours") %> hours</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500">Total Amount</p>
+                                    <p class="font-medium">$<%= String.format("%.2f", booking.get("total_price")) %></p>
+                                </div>
+                            </div>
+                        </div>
+                    <% }
+                } %>
+            </div>
+        </details>
     </main>
-    <script>
-        // Add any necessary JavaScript functionality here
-    </script>
 </body>
 </html>

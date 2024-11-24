@@ -9,8 +9,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import models.SessionModel;
 import models.UserModel;
+import services.Database;
+import services.PasswordHasher;
 
 import java.io.IOException;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Servlet implementation class AuthUserLogin
@@ -38,44 +42,54 @@ public class AuthUserLogin extends HttpServlet {
 	/**
 	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
 	 */
-	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
-		try {
-			String username = request.getParameter("username");
-			String password = request.getParameter("password");
+	protected void doPost(HttpServletRequest request, HttpServletResponse response) 
+			throws ServletException, IOException {
+			    try {
+			        String username = request.getParameter("username");
+			        String password = request.getParameter("password");
+			        
+			        // Validate input
+			        if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
+			            sendError(request, response, "Please enter both username and password");
+			            return;
+			        }
 
-			// Validate input
-			if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
-				request.setAttribute("error", "Please enter both username and password");
-				request.getRequestDispatcher("/public/login.jsp").forward(request, response);
-				return;
+			        // Authenticate user through UserModel
+			        String sql = "SELECT * FROM users WHERE username = ?";
+					Map<String, Object> user = Database.queryOne(sql, username);
+			        
+			        if (user != null && PasswordHasher.verifyPassword(password, (String) user.get("password"))) {
+			            // Create database session
+			            String sessionName = UUID.randomUUID().toString();
+			            sql = "INSERT INTO sessions (user_id, session_name, status_id, created_at) "
+			                      + "VALUES (?, ?, 1, NOW())";
+
+			            int sessionId = Database.insert(sql, user.get("user_id"), sessionName);
+
+			            if (sessionId > 0) {
+			                // Create HTTP session
+			                HttpSession session = request.getSession(true);
+			                session.setAttribute("user", user);
+			                session.setAttribute("userId", user.get("user_id"));
+			                session.setAttribute("authenticated", false);
+			                session.setAttribute("sessionName", sessionName);
+			                session.setMaxInactiveInterval(30 * 60); // 30 minutes
+			                response.sendRedirect(request.getContextPath() + "/public/index.jsp");
+			                return;
+			            }
+			        }
+			        sendError(request, response, "Invalid username or password");
+
+			    } catch (Exception e) {
+			        e.printStackTrace();
+			        sendError(request, response, "An error occurred during login");
+			    }
 			}
-
-			// Authenticate user
-			UserModel user = UserModel.loginUser(username, password);
-			System.out.println(user.getUsername() + " " + user.getPassword());
-
-			if (user != null) {
-				// Create database session
-				SessionModel dbSession = new SessionModel(user.getUserId(), null, "active");
-				if (dbSession.createSession()) {
-					// Create HTTP session
-					HttpSession session = request.getSession(true);
-					session.setAttribute("user", user);
-					session.setMaxInactiveInterval(30 * 60); // 30 minutes
-					response.sendRedirect(request.getContextPath() + "/public/index.jsp");
-					return;
-				}
+	
+	private void sendError(HttpServletRequest request, HttpServletResponse response, String message) 
+			throws ServletException, IOException {
+			    request.setAttribute("error", message);
+			    request.getRequestDispatcher("/public/login.jsp").forward(request, response);
 			}
-
-//			request.setAttribute("error", "Invalid username or password");
-//			request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
-
-		} catch (Exception e) {
-			e.printStackTrace();
-			request.setAttribute("error", "An error occurred during login");
-//			request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
-		}
-	}
 
 }
