@@ -48,7 +48,7 @@
 	</div>
 </div>
 
-<div class="bg-white rounded-lg shadow p-6 mt-6">
+<%-- <div class="bg-white rounded-lg shadow p-6 mt-6">
 	<div class="flex justify-between items-center mb-4">
 		<h2 class="text-lg font-semibold">Recent Bookings</h2>
 		<a href="?page=bookings"
@@ -78,7 +78,7 @@
 			</tbody>
 		</table>
 	</div>
-</div>
+</div> --%>
 
 <script>
 // Define chart colors
