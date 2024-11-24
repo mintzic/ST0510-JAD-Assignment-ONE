@@ -46,51 +46,60 @@
         <!-- Single form that handles both booking and cart actions -->
         <form method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <input type="hidden" name="serviceId" value="<%=serviceId%>">
+            <input type="hidden" name="categoryId" value="<%=service.getCategoryId()%>">
             
             <!-- Left Column - Booking Options -->
             <div class="space-y-8">
                 <!-- Plan Selection -->
-                <div>
-                    <h2 class="text-2xl font-bold mb-4">Select your cleaning plan</h2>
-                    <div class="space-y-4">
-                        <label class="block bg-white rounded-lg p-6 cursor-pointer hover:shadow-lg transition-all">
-                            <input type="radio" name="plan" value="subscription" class="hidden" required>
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <h3 class="text-xl font-bold">Subscription</h3>
-                                    <p class="text-gray-600">Regular cleaning service at a discounted rate</p>
-                                </div>
-                                <div class="w-6 h-6 border-2 rounded-full flex items-center justify-center group-hover:border-green-500"></div>
-                            </div>
-                        </label>
-
-                        <label class="block bg-white rounded-lg p-6 cursor-pointer hover:shadow-lg transition-all">
-                            <input type="radio" name="plan" value="oneoff" class="hidden" required>
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <h3 class="text-xl font-bold">One-off</h3>
-                                    <p class="text-gray-600">Single cleaning service, no commitment</p>
-                                </div>
-                                <div class="w-6 h-6 border-2 rounded-full flex items-center justify-center group-hover:border-green-500"></div>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Frequency Selection -->
-                <div>
-                    <h2 class="text-2xl font-bold mb-4">How often do you need a cleaner?</h2>
-                    <div class="grid grid-cols-2 gap-4">
-                        <label class="block bg-white rounded-lg p-4 cursor-pointer hover:shadow-lg transition-all text-center">
-                            <input type="radio" name="frequency" value="weekly" class="hidden" required>
-                            <span class="text-xl font-medium">Weekly</span>
-                        </label>
-                        <label class="block bg-white rounded-lg p-4 cursor-pointer hover:shadow-lg transition-all text-center">
-                            <input type="radio" name="frequency" value="biweekly" class="hidden" required>
-                            <span class="text-xl font-medium">Bi-weekly</span>
-                        </label>
-                    </div>
-                </div>
+               <!-- Plan and Frequency Selection -->
+				<div class="space-y-8">
+				    <details class="group" open>
+				        <summary class="text-2xl font-bold mb-4 cursor-pointer list-none">
+				            Select your cleaning plan
+				        </summary>
+				        <div class="space-y-4">
+				            <label class="block bg-white rounded-lg p-6 cursor-pointer hover:shadow-lg transition-all">
+				                <input type="radio" name="service_type" value="oneoff" class="hidden" required 
+				                       onchange="document.getElementById('frequency-details').open = this.value === 'subscription'">
+				                <div class="flex items-center justify-between">
+				                    <div>
+				                        <h3 class="text-xl font-bold">One-off</h3>
+				                        <p class="text-gray-600">Single cleaning service, no commitment</p>
+				                    </div>
+				                    <div class="w-6 h-6 border-2 rounded-full flex items-center justify-center group-hover:border-green-500"></div>
+				                </div>
+				            </label>
+				
+				            <label class="block bg-white rounded-lg p-6 cursor-pointer hover:shadow-lg transition-all">
+				                <input type="radio" name="service_type" value="subscription" class="hidden" required
+				                       onchange="document.getElementById('frequency-details').open = this.value === 'subscription'">
+				                <div class="flex items-center justify-between">
+				                    <div>
+				                        <h3 class="text-xl font-bold">Subscription</h3>
+				                        <p class="text-gray-600">Regular cleaning service at a discounted rate</p>
+				                    </div>
+				                    <div class="w-6 h-6 border-2 rounded-full flex items-center justify-center group-hover:border-green-500"></div>
+				                </div>
+				            </label>
+				        </div>
+				    </details>
+				
+				    <details id="frequency-details" class="group">
+				        <summary class="text-2xl font-bold mb-4 cursor-pointer list-none">
+				            How often do you need a cleaner?
+				        </summary>
+				        <div class="grid grid-cols-2 gap-4">
+				            <label class="block bg-white rounded-lg p-4 cursor-pointer hover:shadow-lg transition-all text-center">
+				                <input type="radio" name="service_type" value="weekly" class="hidden" required>
+				                <span class="text-xl font-medium">Weekly</span>
+				            </label>
+				            <label class="block bg-white rounded-lg p-4 cursor-pointer hover:shadow-lg transition-all text-center">
+				                <input type="radio" name="service_type" value="biweekly" class="hidden" required>
+				                <span class="text-xl font-medium">Bi-weekly</span>
+				            </label>
+				        </div>
+				    </details>
+				</div>
 
                 <!-- Booking Details -->
                 <div class="grid grid-cols-1 gap-6">
@@ -116,17 +125,6 @@
                                     <option value="13:00">1:00 PM</option>
                                     <option value="14:00">2:00 PM</option>
                                     <option value="15:00">3:00 PM</option>
-                                </select>
-                            </div>
-
-                            <!-- Property Type -->
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Property Type</label>
-                                <select name="propertyType" required class="w-full bg-white rounded-lg py-4 px-6">
-                                    <option value="">Select property type</option>
-                                    <option value="house">House</option>
-                                    <option value="apartment">Apartment</option>
-                                    <option value="office">Office</option>
                                 </select>
                             </div>
 

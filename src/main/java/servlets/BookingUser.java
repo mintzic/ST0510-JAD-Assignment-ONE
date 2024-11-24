@@ -1,4 +1,4 @@
-package controllers;
+package servlets;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -6,10 +6,12 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import models.BookingModel;
 import models.SessionModel;
-import models.UserModel;
 
 import java.io.IOException;
+import java.sql.Date;
+import java.sql.Time;
 
 /**
  * Servlet implementation class BookingUser
@@ -38,44 +40,38 @@ public class BookingUser extends HttpServlet {
 	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
-		try {
-			String username = request.getParameter("userName");
-			String password = request.getParameter("password");
-			String email = request.getParameter("email");
-			String firstName = request.getParameter("firstName");
-			String lastName = request.getParameter("lastName");
+	    try {    
+	        int userId = 1;
+	        int serviceId = Integer.parseInt(request.getParameter("serviceId"));
+	        String plan = request.getParameter("service_type");
+	        Date date = java.sql.Date.valueOf(request.getParameter("date"));
+	        Time time = java.sql.Time.valueOf(request.getParameter("time")+ ":00");
+	        int hours = Integer.parseInt(request.getParameter("hours"));
+	        int categoryId = Integer.parseInt(request.getParameter("categoryId"));
 
-			// Validate input
-			if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
-				request.setAttribute("error", "Please enter both username and password");
-				request.getRequestDispatcher("/public/register.jsp").forward(request, response);
-				return;
-			}
-			
-			UserModel user = UserModel.registerUser(username, password, email, firstName, lastName);
-			System.out.println("hello" + user);
-			if (user != null) {
-				// Create database session
-				SessionModel dbSession = new SessionModel(user.getUserId(), null, "active");
-				if (dbSession.createSession()) {
-					// Create HTTP session
-					HttpSession session = request.getSession(true);
-					session.setAttribute("publicUser", user);
-					session.setAttribute("sessionName", dbSession.getSessionName());
-					session.setMaxInactiveInterval(30 * 60); // 30 minutes
-					System.out.print("I AM IN HERE");
-					response.sendRedirect(request.getContextPath() + "/public/index.jsp");
-					return;
-				}
-			}
-//			request.setAttribute("error", "Invalid username or password");
-//			request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
-		} catch (Exception e) {
-			e.printStackTrace();
-//			request.setAttribute("error", "An error occurred during login");
-//			request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
-		}
+	        // Validate input
+	        if (plan == null || date == null || time == null || 
+	            hours == 0 || serviceId == 0 || categoryId == 0) {
+	            System.out.println("Validation failed!");
+	            request.setAttribute("error", "Please fill in all required fields");
+	            request.getRequestDispatcher("/member/booking.jsp").forward(request, response);
+	            return;
+	        }
+	        
+            Boolean serviceBooked = BookingModel.bookService(userId, serviceId, plan, date, time, hours, categoryId);
+            System.out.println("Booking result: " + serviceBooked);
+            
+            if(serviceBooked != null && serviceBooked) {
+                response.sendRedirect(request.getContextPath() + "/member/bookingSuccess.jsp");
+                return;
+            } else {
+                request.setAttribute("error", "Failed to book service");
+                request.getRequestDispatcher("/member/booking.jsp").forward(request, response);
+            }
+	    } catch (Exception e) {
+	        System.out.println("Error in doPost: " + e.getMessage());
+	        e.printStackTrace();
+	    }
 	}
 
 }

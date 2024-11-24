@@ -1,9 +1,12 @@
 package models;
 
 import java.sql.*;
+import java.sql.Date;
 import java.util.*;
 
-public class BookingModel extends DatabaseModel {
+import services.Database;
+
+public class BookingModel {
     private int bookingId;
     private int userId;
     private int serviceId;
@@ -123,51 +126,38 @@ public class BookingModel extends DatabaseModel {
      * @return boolean indicating success
      */
 	
-//    public boolean addToCart() {
-//        try {
-//            StatusModel statusModel = new StatusModel();
-//            int cartStatusId = statusModel.getByName("In_Cart");
-//            
-//            String sql = "INSERT INTO booking (user_id, service_id, booking_date, booking_time, " +
-//                        "frequency, property_type, hours, base_price, additional_price, total_price, status_id) " +
-//                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-//            
-//            int id = executeInsert(sql, userId, serviceId, bookingDate, bookingTime, 
-//                                 frequency, propertyType, hours, basePrice, additionalPrice, 
-//                                 totalPrice, cartStatusId);
-//            
-//            if (id > 0) {
-//                this.bookingId = id;
-//                return true;
-//            }
-//        } catch (SQLException | ClassNotFoundException e) {
-//            e.printStackTrace();
-//        }
-//        return false;
-//    }
 
     /**
      * Get recommended services based on cart items
      */
-    public static List<Map<String, Object>> getRecommendedServices(int userId) {
-        try {
-            String sql = "SELECT DISTINCT s.* FROM service s " +
-                        "JOIN service s2 ON s.category_id = s2.category_id " +
-                        "JOIN booking b ON s2.service_id = b.service_id " +
-                        "WHERE b.user_id = ? AND b.status_id = ? " +
-                        "AND s.service_id NOT IN (" +
-                        "    SELECT service_id FROM booking " +
-                        "    WHERE user_id = ? AND status_id = ?" +
-                        ") LIMIT 3";
-            
-            int cartStatusId = new StatusModel().getByName("In_Cart");
-            return query(sql, userId, cartStatusId, userId, cartStatusId);
-        } catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
-    }
+	public static List<Map<String, Object>> getRecommendedServices(int userId) {
+	    try {
+	        String sql = "SELECT DISTINCT s.service_id, s.name, s.description, s.rate, s.category_id " +
+	                    "FROM service s " +
+	                    "JOIN service s2 ON s.category_id = s2.category_id " +
+	                    "JOIN booking_detail bd2 ON s2.service_id = bd2.service_id " +
+	                    "JOIN booking b ON bd2.booking_id = b.booking_id " +
+	                    "JOIN profile p ON b.profile_id = p.profile_id " +
+	                    "WHERE p.user_id = ? " +
+	                    "AND b.status_id = (SELECT status_id FROM status WHERE status_name = 'In Cart') " +
+	                    "AND s.service_id NOT IN ( " +
+	                    "    SELECT s3.service_id " +
+	                    "    FROM service s3 " +
+	                    "    JOIN booking_detail bd3 ON s3.service_id = bd3.service_id " +
+	                    "    JOIN booking b3 ON bd3.booking_id = b3.booking_id " +
+	                    "    JOIN profile p3 ON b3.profile_id = p3.profile_id " +
+	                    "    WHERE p3.user_id = ? " +
+	                    "    AND b3.status_id = (SELECT status_id FROM status WHERE status_name = 'In Cart') " +
+	                    ") " +
+	                    "AND s.status_id = (SELECT status_id FROM status WHERE status_name = 'Active') " +
+	                    "LIMIT 3";
 
+	        return Database.query(sql, userId, userId);
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        return new ArrayList<>();
+	    }
+	}
     /**
      * Calculate discounts based on cart total
      */
@@ -214,38 +204,68 @@ public class BookingModel extends DatabaseModel {
     }
     
  // Add to cart function
-    public boolean addToCart() {
+    public static boolean addToCart(int userId, int serviceId, String plan, Date date, Time time, int hours, int categoryId) {
         try {
-            // Calculate prices if not set
-            if (totalPrice == 0) {
-                ServiceModel service = ServiceModel.getServiceById(serviceId);
-                if (service != null) {
-                    basePrice = service.getRate() * hours;
-                    additionalPrice = 0; // Add any additional pricing logic here
-                    totalPrice = basePrice + additionalPrice;
-                } else {
-                    return false;
-                }
-            }
+        	String procName = "add_to_cart";
+	        Map<Integer, Integer> outParams = new HashMap<>();
+	        outParams.put(8, Types.BOOLEAN);
+	        
+	        System.out.println("Input Parameters:");
+	        System.out.println("User ID: " + userId);
+	        System.out.println("Service ID: " + serviceId);
+	        System.out.println("Plan: " + plan);
+	        System.out.println("Date: " + date);
+	        System.out.println("Time: " + time);
+	        System.out.println("Hours: " + hours);
+	        System.out.println("Category ID: " + categoryId);
 
-            // Get "In_Cart" status ID
-            StatusModel statusModel = new StatusModel();
-            int cartStatusId = statusModel.getByName("In_Cart");
+	        // Execute stored procedure
+	        Map<Integer, Object> results = Database.executeStoredProcedureWithOutput(
+	            procName,
+	            outParams,
+	            userId, serviceId, plan, date, time, hours, categoryId
+	        );
+	        
+	     // Check result
+	        boolean success = (Boolean) results.get(8);
+	        System.out.println("Stored Procedure Success: " + success);
+	        return success;
 
-            String sql = "INSERT INTO booking (user_id, service_id, booking_date, booking_time, " +
-                        "frequency, property_type, hours, base_price, additional_price, " +
-                        "total_price, status_id, created_at) " +
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+    
+    // Add to cart function
+    public static boolean bookService(int userId, int serviceId, String plan, Date date, Time time, int hours, int categoryId) {
+        try {
+        	String procName = "book_service";
+	        Map<Integer, Integer> outParams = new HashMap<>();
+	        outParams.put(8, Types.BOOLEAN);
+	        
+	        System.out.println("Input Parameters:");
+	        System.out.println("User ID: " + userId);
+	        System.out.println("Service ID: " + serviceId);
+	        System.out.println("Plan: " + plan);
+	        System.out.println("Date: " + date);
+	        System.out.println("Time: " + time);
+	        System.out.println("Hours: " + hours);
+	        System.out.println("Category ID: " + categoryId);
 
-            int id = executeInsert(sql, 
-                userId, serviceId, bookingDate, bookingTime, frequency,
-                propertyType, hours, basePrice, additionalPrice, totalPrice, cartStatusId);
+	        // Execute stored procedure
+	        Map<Integer, Object> results = Database.executeStoredProcedureWithOutput(
+	            procName,
+	            outParams,
+	            userId, serviceId, plan, date, time, hours, categoryId
+	        );
+	        
+	     // Check result
+	        boolean success = (Boolean) results.get(8);
+	        System.out.println("Stored Procedure Success: " + success);
+	        return success;
 
-            if (id > 0) {
-                this.bookingId = id;
-                return true;
-            }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
@@ -277,20 +297,32 @@ public class BookingModel extends DatabaseModel {
         return false;
     }
 
-    // Get cart items
     public static List<Map<String, Object>> getCartItems(int userId) {
         try {
-            String sql = "SELECT b.*, s.name as service_name, s.description, s.rate " +
+            String sql = "SELECT b.booking_id, b.booking_reference, b.created_at, " +
+                        "       bd.quantity, bd.hour, bd.service_date, bd.special_requests, " +
+                        "       s.service_id, s.name as service_name, s.description, s.rate, " +
+                        "       sp.plan_name, sp.rate_modifier, " +
+                        "       (s.rate * bd.hour * sp.rate_modifier) as total_price " +
                         "FROM booking b " +
-                        "JOIN service s ON b.service_id = s.service_id " +
-                        "WHERE b.user_id = ? AND b.status_id = ? " +
+                        "JOIN profile p ON b.profile_id = p.profile_id " +
+                        "JOIN booking_detail bd ON b.booking_id = bd.booking_id " +
+                        "JOIN service s ON bd.service_id = s.service_id " +
+                        "JOIN service_plan sp ON bd.plan_id = sp.plan_id " +
+                        "WHERE p.user_id = ? " +
+                        "AND b.status_id = (SELECT status_id FROM status WHERE LOWER(status_name) = LOWER('In_Cart')) " +
                         "ORDER BY b.created_at DESC";
+
+            List<Map<String, Object>> cartItems = Database.query(sql, userId);
             
-            StatusModel statusModel = new StatusModel();
-            int cartStatusId = statusModel.getByName("In_Cart");
-            
-            return query(sql, userId, cartStatusId);
-        } catch (SQLException | ClassNotFoundException e) {
+            // Debug logging
+            System.out.println("Cart Items Query: " + sql);
+            System.out.println("User ID: " + userId);
+            System.out.println("Number of items found: " + cartItems.size());
+
+            return cartItems;
+        } catch (Exception e) {
+            System.out.println("Error in getCartItems: " + e.getMessage());
             e.printStackTrace();
             return new ArrayList<>();
         }
@@ -317,47 +349,41 @@ public class BookingModel extends DatabaseModel {
     }
     
     /**
-     * Get upcoming bookings for a user
+     * Get all bookings for a user's profile with detailed information
      */
-    public static List<Map<String, Object>> getUpcomingBookings(int userId) {
+    public static List<Map<String, Object>> getAllBookings(int userId) {
         try {
-            String sql = "SELECT b.*, s.name as service_name, st.status_name " +
-                        "FROM booking b " +
-                        "JOIN service s ON b.service_id = s.service_id " +
-                        "JOIN status st ON b.status_id = st.status_id " +
-                        "WHERE b.user_id = ? " +
-                        "AND b.booking_date >= CURRENT_DATE " +
-                        "AND b.status_id NOT IN (SELECT status_id FROM status WHERE status_name IN ('Cancelled', 'Completed', 'In Cart')) " +
-                        "ORDER BY b.booking_date ASC, b.booking_time ASC";
-                        
-            return query(sql, userId);
-        } catch (SQLException | ClassNotFoundException e) {
+        	int profileId = UserModel.getProfileId(userId);
+            String sql = "SELECT b.*, bd.service_date, bd.hour as hours, " +
+                "s.name as service_name, s.service_id, " +
+                "st.status_name, st.status_id, " +
+                "bd.special_requests, sp.plan_name, " +
+                "(s.rate * bd.hour * sp.rate_modifier) as total_price " +
+                "FROM booking b " +
+                "JOIN booking_detail bd ON b.booking_id = bd.booking_id " +
+                "JOIN service s ON bd.service_id = s.service_id " +
+                "JOIN service_plan sp ON bd.plan_id = sp.plan_id " +
+                "JOIN status st ON b.status_id = st.status_id " +
+                "WHERE b.profile_id = ? " +
+                // Removed the In_Cart exclusion
+                "ORDER BY bd.service_date DESC";
+
+            return Database.query(sql, profileId);
+        } catch (Exception e) {
+            System.err.println("Error executing getAllBookings query:");
             e.printStackTrace();
             return new ArrayList<>();
         }
     }
 
     /**
-     * Get past bookings for a user
+     * Check if a booking is completed based on its status
      */
-    public static List<Map<String, Object>> getPastBookings(int userId) {
-        try {
-            String sql = "SELECT b.*, s.name as service_name, st.status_name " +
-                        "FROM booking b " +
-                        "JOIN service s ON b.service_id = s.service_id " +
-                        "JOIN status st ON b.status_id = st.status_id " +
-                        "WHERE b.user_id = ? " +
-                        "AND (b.booking_date < CURRENT_DATE OR st.status_name IN ('Cancelled', 'Completed')) " +
-                        "AND st.status_name != 'In Cart' " +
-                        "ORDER BY b.booking_date DESC, b.booking_time DESC";
-                        
-            return query(sql, userId);
-        } catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
+    public static boolean isCompletedBooking(String statusName) {
+        return statusName.equalsIgnoreCase("Completed") || 
+               statusName.equalsIgnoreCase("Cancelled");
     }
-
+    
     /**
      * Cancel a booking
      */
@@ -386,4 +412,5 @@ public class BookingModel extends DatabaseModel {
             return false;
         }
     }
+
 }

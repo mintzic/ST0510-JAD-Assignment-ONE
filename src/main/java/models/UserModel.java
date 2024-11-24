@@ -1,373 +1,387 @@
 package models;
 
-import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.*;
+import services.Database;
+/*import services.DynamicQueryBuilder;*/
 import services.PasswordHasher;
 
-public class UserModel extends DatabaseModel {
-	private int userId;
-	private String username;
-	private String email;
-	private String password;
-	private int statusId;
-	private Timestamp createdAt;
-	private Timestamp updatedAt;
+public class UserModel {
+    private int userId;
+    private String username;
+    private String password;
+    private String email;
+    private int statusId;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
-	private List<RoleModel> roles;
-	private StatusModel statusModel;
-	private PasswordHasher passwdHash;
+    public UserModel() {
+    }
 
-	private static final String SECRET_KEY = "your-secret-key";
+    // Getter and setters
+    public int getUserId() {
+        return userId;
+    }
 
-//	Constructors
-	public UserModel() {
-	}
+    public void setUserId(int userId) {
+        this.userId = userId;
+    }
 
-	public UserModel(int userId, String username, String email, String password, String status) {
-		this.userId = userId;
-		this.username = username;
-		this.email = email;
-		this.statusModel = new StatusModel();
-		this.statusId = statusModel.getByName(status);
-		this.passwdHash = new PasswordHasher(SECRET_KEY);
-	}
+    public String getUsername() {
+        return username;
+    }
 
-	public int getUserId() {
-		return userId;
-	}
+    public void setUsername(String username) {
+        this.username = username;
+    }
 
-	public void setUserId(int userId) {
-		this.userId = userId;
-	}
+    public String getPassword() {
+        return password;
+    }
 
-	public String getUsername() {
-		return username;
-	}
+    public void setPassword(String password) {
+        this.password = password;
+    }
 
-	public void setUsername(String username) {
-		this.username = username;
-	}
+    public String getEmail() {
+        return email;
+    }
 
-	public String getPassword() {
-		return password;
-	}
+    public void setEmail(String email) {
+        this.email = email;
+    }
 
-	public void setPassword(String password) {
-		this.password = password;
-	}
+    public int getStatusId() {
+        return statusId;
+    }
 
-	public String getEmail() {
-		return email;
-	}
+    public void setStatusId(int statusId) {
+        this.statusId = statusId;
+    }
 
-	public void setEmail(String email) {
-		this.email = email;
-	}
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 
-	public int getStatusId() {
-		return statusId;
-	}
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
 
-	public void setStatusId(int status_id) {
-		this.statusId = status_id;
-	}
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
 
-	public Timestamp getCreatedAt() {
-		return createdAt;
-	}
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
 
-	public void setCreatedAt(Timestamp createdAt) {
-		this.createdAt = createdAt;
-	}
+    public static UserModel consoleLogin(String username, String password) {
+        try {
+            String[] roles = { "Admin", "Staff" };
 
-	public Timestamp getUpdatedAt() {
-		return updatedAt;
-	}
+            String sql = """
+                    SELECT r.*, u.* FROM roles r
+                    JOIN user_roles_permissions urp ON r.role_id = urp.role_id
+                    JOIN users u ON urp.user_id = u.user_id
+                    WHERE u.username = ? AND role_name IN (?, ?);
+                    """;
 
-	public void setUpdatedAt(Timestamp updatedAt) {
-		this.updatedAt = updatedAt;
-	}
+            Map<String, Object> user = Database.queryOne(sql, username, roles[0], roles[1]);
 
-	public List<RoleModel> getRoles() {
-		return roles;
-	}
+            if (user != null && PasswordHasher.verifyPassword(password, (String) user.get("password"))) {
+                return ResultMapper(user);
+            }
 
-	public void setRoles(List<RoleModel> roles) {
-		this.roles = roles;
-	}
+            return null;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
 
-//	Database Operations
-	public boolean create() {
-		try {
-			if (passwdHash == null) {
-				passwdHash = new PasswordHasher(SECRET_KEY);
-			}
+	/*
+	 * public static UserModel getUserBySessionName(String sessionName) { Integer
+	 * statusId = StatusModel.create("Active").getStatusId(); String sql = """
+	 * SELECT u.* FROM sessions s JOIN users u ON s.user_id = u.user_id WHERE
+	 * s.session_name = ? AND s.status_id = ?; """;
+	 * 
+	 * Map<String, Object> result = Database.queryOne(sql, sessionName, statusId);
+	 * 
+	 * return result != null ? ResultMapper(result) : null; }
+	 */
 
-			String passwordHash = passwdHash.hashPassword(password);
-			if (passwordHash == null) {
-				return false;
-			}
+	/*
+	 * public static List<Map<String, Object>> getAll(int userId) { Map<String,
+	 * Object> conditions = new HashMap<>(); conditions.put("user_id", userId);
+	 * List<Map<String, Object>> result =
+	 * DynamicQueryBuilder.queryWithRelations("users", conditions);
+	 * 
+	 * return result; }
+	 */
 
-			String storedProceName = "create_user";
-			executeStoredProcedure(storedProceName, username, email, passwordHash, statusId, roles);
-			return true;
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
-			e.printStackTrace();
-		}
-		return false;
-	}
+    public static UserModel get(int userId) {
+        String sql = """
+                SELECT * FROM users
+                WHERE user_id = ?;
+                """;
 
-	public boolean update() {
-		try {
-			String sql = "UPDATE users SET username=?, email=?, status_id=?, updated_at=NOW() " + "WHERE user_id=?";
+        Map<String, Object> result = Database.queryOne(sql, userId);
 
-			return executeUpdate(sql, username, email, statusId, userId);
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
-			e.printStackTrace();
-		}
-		return false;
-	}
+        return result != null ? ResultMapper(result) : null;
+    }
 
-	public boolean updatePassword(String currentPassword, String newPassword) {
-		try {
-			// Verify current password first
-			if (!verifyPassword(currentPassword)) {
-				return false;
-			}
+    /**
+     * Update user information in the database based on the given parameters. If a
+     * parameter is null, the original value will be used. If all parameters are
+     * null,
+     * the method will return false.
+     * 
+     * @param userId
+     * @param username
+     * @param email
+     * @param statusId
+     * @return boolean
+     */
+    public static boolean update(int userId, String username, String email, Integer statusId) {
+        UserModel user;
+        if (username == null && email == null && statusId == null) {
+            return false;
+        } else {
+            user = get(userId);
+        }
 
-			// Create new PasswordHasher for the new password
-			PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
-			String hashedPassword = hasher.hashPassword(password);
+        String fUsername = (username != null) ? username : user.getUsername();
+        String fEmail = (email != null) ? email : user.getEmail();
+        Integer fStatusId = (statusId != null) ? statusId : user.getStatusId();
 
-			if (hashedPassword == null) {
-				return false;
-			}
+        String sql = """
+                UPDATE users SET username = ?, email = ?, status_id = ?
+                WHERE user_id = ?;
+                """;
 
-			String sql = "UPDATE users SET password = ?, updated_at = NOW() WHERE user_id = ?";
-			return executeUpdate(sql, hashedPassword, userId);
+        return Database.update(sql, fUsername, fEmail, fStatusId, userId);
+    }
 
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
-			e.printStackTrace();
-		}
-		return false;
-	}
+	/*
+	 * public static boolean delete(int userId) { Map<String, Object> conditions =
+	 * new HashMap<>(); conditions.put("user_id", userId); boolean success =
+	 * DynamicQueryBuilder.deleteWithRelations("users", conditions);
+	 * 
+	 * return success; }
+	 */
 
-	private boolean verifyPassword(String inputPassword) {
-		try {
-			String sql = "SELECT password FROM users WHERE user_id = ?";
-			Map<String, Object> result = queryFirst(sql, userId);
+    public static List<Map<String, Object>> paginate(int currentPage, String searchTerm, String statusFilter,
+            String sortBy, String sortOrder, int pageSize) {
+        StringBuilder sqlBuilder = new StringBuilder();
 
-			if (result == null || !result.containsKey("password")) {
-				return false;
-			}
+        sqlBuilder.append("SELECT u.*, s.status_name FROM users u ")
+                .append("JOIN status s ON u.status_id = s.status_id ")
+                .append("WHERE (u.email LIKE ? OR u.username LIKE ?) ");
 
-			String storedHash = (String) result.get("password");
-			System.out.println("StoredHash: " + storedHash);
+        if (!statusFilter.isEmpty()) {
+            sqlBuilder.append("AND s.status_name = ? ");
+        }
 
-			// Create new PasswordHasher for verification
-			PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
-			return hasher.comparePassword(inputPassword, storedHash);
+        sqlBuilder.append("ORDER BY u.").append(sortBy).append(" ").append(sortOrder).append(" LIMIT ? OFFSET ?");
 
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
-			e.printStackTrace();
-		}
-		return false;
-	}
+        List<Object> params = new ArrayList<>();
+        params.add("%" + searchTerm + "%");
+        params.add("%" + searchTerm + "%");
+        if (!statusFilter.isEmpty()) {
+            params.add(statusFilter);
+        }
+        params.add(pageSize);
+        params.add((currentPage - 1) * pageSize);
 
-	// Authentication
-	public static UserModel authenticateAdmin(String username, String password) {
-		try {
-			System.out.println("Authenticating user: " + username);
+        return Database.query(sqlBuilder.toString(), params.toArray());
+    }
 
-			StatusModel statusModel = new StatusModel();
-			Integer activeStatusId = statusModel.getByName("active");
+    public static Map<String, Object> paginateCount(String searchTerm, String statusFilter) {
+        StringBuilder countSql = new StringBuilder();
+        countSql.append("SELECT COUNT(*) as total FROM users u ").append("JOIN status s ON u.status_id = s.status_id ")
+                .append("WHERE (u.email LIKE ? OR u.username LIKE ?) ");
 
-			if (activeStatusId == null) {
-				System.err.println("Could not get active status ID");
-				return null;
-			}
+        if (!statusFilter.isEmpty()) {
+            countSql.append("AND s.status_name = ?");
+        }
 
-			System.out.println("Active status ID: " + activeStatusId);
+        List<Object> params = new ArrayList<>();
+        params.add("%" + searchTerm + "%");
+        params.add("%" + searchTerm + "%");
+        if (!statusFilter.isEmpty()) {
+            params.add(statusFilter);
+        }
 
-			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
-			Map<String, Object> result = queryFirst(sql, username, activeStatusId);
+        return Database.queryOne(countSql.toString(), params.toArray());
+    }
 
-			if (result != null) {
-				System.out.println("Found user: " + result.get("username"));
+    private static UserModel ResultMapper(Map<String, Object> result) {
+        UserModel user = new UserModel();
+        user.setUserId((Integer) result.get("user_id"));
+        user.setUsername((String) result.get("username"));
+        user.setPassword((String) result.get("password"));
+        user.setEmail((String) result.get("email"));
+        user.setStatusId((Integer) result.get("status_id"));
+        user.setCreatedAt((LocalDateTime) result.get("created_at"));
+        user.setUpdatedAt((LocalDateTime) result.get("updated_at"));
+        return user;
+    }
+    
+ // Add these methods to your UserModel class
 
-				UserModel user = new UserModel();
-				user.setUserId((Integer) result.get("user_id"));
-				user.setUsername((String) result.get("username"));
-				user.setPassword((String) result.get("password")); // This should be the hashed password
-				user.setEmail((String) result.get("email"));
-				user.setStatusId((Integer) result.get("status_id"));
+    /**
+     * Get profile information including contact and address details
+     */
+    public static Map<String, Object> getProfileById(int userId) {
+        String sql = """
+                SELECT 
+                    u.user_id, u.username, u.email,
+                    p.first_name, p.last_name,
+                    c.contact_value as phone,
+                    a.address_line1, a.address_line2,
+                    a.postal_code, a.city, a.country
+                FROM users u
+                LEFT JOIN profile p ON u.user_id = p.user_id
+                LEFT JOIN contact c ON p.profile_id = c.profile_id
+                    AND c.contact_type_id = (
+                        SELECT content_type_id 
+                        FROM content_type 
+                        WHERE content_type_name = 'Phone' 
+                        LIMIT 1
+                    )
+                LEFT JOIN address a ON p.profile_id = a.profile_id
+                    AND a.is_primary = true
+                WHERE u.user_id = ?
+                """;
+        
+        try {
+            Map<String, Object> result = Database.queryOne(sql, userId);
+            return result != null ? result : new HashMap<>();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new HashMap<>();
+        }
+    }
 
-				PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
-				if (hasher.comparePassword(password, user.getPassword())) {
-					System.out.println("Password verified");
-					user.loadRoles();
+    /**
+     * Get profile ID by user ID
+     */
+    public static int getProfileId(int userId) {
+        String sql = "SELECT profile_id FROM profile WHERE user_id = ?";
+        try {
+            Map<String, Object> result = Database.queryOne(sql, userId);
+            return result != null ? ((Number) result.get("profile_id")).intValue() : -1;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return -1;
+        }
+    }
 
-					if (user.hasRole("Admin")) {
-						System.out.println("User has admin role");
-						return user;
-					} else {
-						System.out.println("User does not have admin role");
-					}
-				} else {
-					System.out.println("Password verification failed");
-				}
-			} else {
-				System.out.println("No user found with username: " + username);
-			}
-		} catch (SQLException e) {
-			System.err.println("SQL Error in authenticateAdmin: " + e.getMessage());
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
-			System.err.println("Class Error in authenticateAdmin: " + e.getMessage());
-			e.printStackTrace();
-		}
-		return null;
-	}
+    /**
+     * Update profile information
+     */
+    public static boolean updateProfile(int userId, String firstName, String lastName, 
+            String phone, String address1, String address2, String postalCode, 
+            String city, String country) {
+        
+        try {
+            int profileId = getProfileId(userId);
+            if (profileId == -1) {
+                // Profile doesn't exist, create it
+                String createProfileSql = "INSERT INTO profile (user_id, first_name, last_name) VALUES (?, ?, ?)";
+                profileId = Database.insert(createProfileSql, userId, firstName, lastName);
+                if (profileId == -1) return false;
+            } else {
+                // Update existing profile
+                String updateProfileSql = "UPDATE profile SET first_name = ?, last_name = ? WHERE profile_id = ?";
+                if (!Database.update(updateProfileSql, firstName, lastName, profileId)) {
+                    return false;
+                }
+            }
 
-	public void loadRoles() throws SQLException, ClassNotFoundException {
-		String sql = "SELECT r.* FROM roles r " + "JOIN user_roles_permissions urp ON r.role_id = urp.role_id "
-				+ "WHERE urp.user_id = ?";
+            // Handle phone number
+            String phoneCheckSql = """
+                    SELECT c.contact_id 
+                    FROM contact c 
+                    JOIN content_type ct ON c.contact_type_id = ct.content_type_id 
+                    WHERE c.profile_id = ? AND ct.content_type_name = 'Phone'
+                    """;
+            Map<String, Object> phoneContact = Database.queryOne(phoneCheckSql, profileId);
 
-		List<Map<String, Object>> results = query(sql, userId);
-		roles = new ArrayList<>();
+            if (phoneContact != null) {
+                // Update existing phone
+                String updatePhoneSql = "UPDATE contact SET contact_value = ? WHERE contact_id = ?";
+                Database.update(updatePhoneSql, phone, phoneContact.get("contact_id"));
+            } else {
+                // Insert new phone
+                String getPhoneTypeIdSql = "SELECT content_type_id FROM content_type WHERE content_type_name = 'Phone'";
+                Map<String, Object> phoneType = Database.queryOne(getPhoneTypeIdSql);
+                if (phoneType != null) {
+                    String insertPhoneSql = """
+                            INSERT INTO contact (profile_id, contact_type_id, contact_value, is_primary) 
+                            VALUES (?, ?, ?, true)
+                            """;
+                    Database.insert(insertPhoneSql, profileId, phoneType.get("content_type_id"), phone);
+                }
+            }
 
-		for (Map<String, Object> row : results) {
-			RoleModel role = new RoleModel();
-			role.setRoleId((Integer) row.get("role_id"));
-			role.setRoleName((String) row.get("role_name"));
-			role.setDescription((String) row.get("description"));
+            // Handle address
+            String addressCheckSql = "SELECT address_id FROM address WHERE profile_id = ? AND is_primary = true";
+            Map<String, Object> existingAddress = Database.queryOne(addressCheckSql, profileId);
 
-			roles.add(role);
-		}
-	}
+            if (existingAddress != null) {
+                // Update existing address
+                String updateAddressSql = """
+                        UPDATE address SET 
+                            address_line1 = ?, address_line2 = ?, 
+                            postal_code = ?, city = ?, country = ? 
+                        WHERE address_id = ?
+                        """;
+                Database.update(updateAddressSql, address1, address2, postalCode, city, country, 
+                        existingAddress.get("address_id"));
+            } else {
+                // Insert new address
+                String insertAddressSql = """
+                        INSERT INTO address (
+                            profile_id, address_line1, address_line2, 
+                            postal_code, city, country, is_primary
+                        ) VALUES (?, ?, ?, ?, ?, ?, true)
+                        """;
+                Database.insert(insertAddressSql, profileId, address1, address2, postalCode, city, country);
+            }
 
-	public boolean hasRole(String roleName) {
-		System.out.println("Total Roles" + roles.size());
-		if (roles == null) {
-			try {
-				loadRoles();
-			} catch (SQLException e) {
-				e.printStackTrace();
-				return false;
-			} catch (ClassNotFoundException e) {
-				e.printStackTrace();
-				return false;
-			}
-		}
-		return roles.stream().anyMatch(role -> role.getRoleName().equals(roleName));
-	}
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
 
-	public boolean isValid() {
-		return username != null && !username.trim().isEmpty() && email != null
-				&& email.matches("^[A-Za-z0-9+_.-]+@(.+)$") && password != null && !password.trim().isEmpty();
-	}
-	
-	// Public
-	public static UserModel registerUser(String username, String password, String email, String firstName, String lastName) {
-		try {
-			boolean emailExists = checkEmailExists(email);
-			if(emailExists) {
-				System.out.println("email is alr there");
-				return null;
-			}
-			
-			// Hash the password
-	        PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
-	        String hashedPassword = hasher.hashPassword(password);
+    /**
+     * Delete profile and related information
+     */
+    public static boolean deleteProfile(int userId) {
+        try {
+            int profileId = getProfileId(userId);
+            if (profileId == -1) return false;
 
-	        // Get the 'active' status ID
-	        int activeStatusId = new StatusModel().getByName("active");
+            // Delete in reverse order of dependencies
+            String[] deleteSqls = {
+                "DELETE FROM contact WHERE profile_id = ?",
+                "DELETE FROM address WHERE profile_id = ?",
+                "DELETE FROM profile WHERE profile_id = ?"
+            };
 
-	        // Insert the user into the database
-	        String sql = "INSERT INTO users (username, password, email, status_id) VALUES (?, ?, ?, ?)";
-	        System.out.println("sql");
-	        int userId = executeInsert(sql, username, hashedPassword, email, activeStatusId);
-	        System.out.println("hello"+  userId);
-	        String sqlProfileString = "INSERT INTO profile (user_id, first_name, last_name) VALUES (?, ?, ?)";
-	        int profileId = executeInsert(sqlProfileString, userId, firstName, lastName );
-	        System.out.println("hello profile"+  profileId);
-	        
-	        if (userId > 0 & profileId > 0) {
-	            // Create and return the UserModel object
-	            UserModel user = new UserModel();
-	            user.setUserId(userId);
-	            user.setUsername(username);
-	            user.setPassword(hashedPassword);
-	            user.setEmail(email);
-	            user.setStatusId(activeStatusId);
-	            return user;
-	        }
-	    } catch (SQLException e) {
-	        e.printStackTrace();
-	    } catch (ClassNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-	    return null;
-	}
-	
-	public static boolean checkEmailExists(String email) {
-		try {
-			System.out.println(email);
-			String sql = "SELECT * FROM users WHERE email = ?";
-			Map<String, Object> result = queryFirst(sql, email);
+            for (String sql : deleteSqls) {
+                if (!Database.delete(sql, profileId)) {
+                    return false;
+                }
+            }
 
-			if (result != null) {
-				return true;
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		return false;
-	}
-	
-	public static UserModel loginUser(String username, String password) {
-		try {
-			System.out.println(username + " " + password);
-			String sql = "SELECT * FROM users WHERE username = ? AND status_id = ?";
-			int activeStatusId = new StatusModel().getByName("Active");
-			Map<String, Object> result = queryFirst(sql, username, activeStatusId);
-			System.out.println("map result" +  result);
-
-			
-			if (result != null) {
-				System.out.println("result" + result);
-				UserModel user = new UserModel();
-				user.setUserId((Integer) result.get("user_id"));
-				user.setUsername((String) result.get("username"));
-				user.setPassword((String) result.get("password"));
-				user.setEmail((String) result.get("email"));
-				user.setStatusId((Integer) result.get("status_id"));
-
-				PasswordHasher hasher = new PasswordHasher(SECRET_KEY);
-				if (hasher.comparePassword(user.getPassword(), password)) {
-					user.loadRoles();
-					System.out.println("this is user" + user);
-					return user;
-				}
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
-			e.printStackTrace();
-		}
-		return null;
-	}
-
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
 }

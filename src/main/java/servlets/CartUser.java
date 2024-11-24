@@ -1,15 +1,21 @@
-package controllers;
-
+package servlets;
+import models.BookingModel;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import models.SessionModel;
-import models.UserModel;
+import services.Database;
 
 import java.io.IOException;
+import java.sql.Date;
+import java.sql.Time;
+import java.sql.Types;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.apache.naming.java.javaURLContextFactory;
 
 /**
  * Servlet implementation class CartUser
@@ -38,60 +44,38 @@ public class CartUser extends HttpServlet {
 	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
-		try {	
-				HttpSession session = request.getSession();
-				UserModel user = (UserModel) session.getAttribute("user");
-				int userId = (int) session.getAttribute("userId");
-				
-				String serviceId = request.getParameter("serviceId");
-				String plan = request.getParameter("plan");
-				String frequency = request.getParameter("frequency");
-				String date = request.getParameter("date");
-				String time = request.getParameter("time");
-				String property = request.getParameter("propertyType");
-				String hours = request.getParameter("hours");
-				
-				System.out.println("userid" + userId);
-				
-//				// Get service details
-//			    ServiceModel service = ServiceModel.getServiceById("");
-//			    if (service == null) {
-//			        response.sendRedirect("services.jsp");
-//			        return;
-//			    }
-//			    
-//			    // Calculate prices
-//			    double basePrice = service.getRate() * hours;
-//			    double additionalPrice = 0;  // Add any additional pricing logic here
-//			    double totalPrice = basePrice + additionalPrice;
-//			    
-//			    // Create booking model
-//			    BookingModel booking = new BookingModel();
-//			    booking.setUserId(userId);
-//			    booking.setServiceId(serviceId);
-//			    booking.setBookingDate(bookingDate);
-//			    booking.setBookingTime(bookingTime);
-//			    booking.setFrequency(frequency);
-//			    booking.setPropertyType(propertyType);
-//			    booking.setHours(hours);
-//			    booking.setBasePrice(basePrice);
-//			    booking.setAdditionalPrice(additionalPrice);
-//			    booking.setTotalPrice(totalPrice);
-//			    
-//			    // Add to cart
-//			    if (booking.addToCart()) {
-//			        response.sendRedirect("cart.jsp");
-//			    } else {
-//			        // 
-//	//			request.setAttribute("error", "Invalid username or password");
-//	//			request.getRequestDispatcher("/admin/login.jsp").forward(request, response);
-//			    } 
-			}catch (Exception e) {
-				// TODO: handle exception
-				e.printStackTrace();
-		}
-			
+	    try {    
+	        int userId = 1;
+	        int serviceId = Integer.parseInt(request.getParameter("serviceId"));
+	        String plan = request.getParameter("service_type");
+	        Date date = java.sql.Date.valueOf(request.getParameter("date"));
+	        Time time = java.sql.Time.valueOf(request.getParameter("time")+ ":00");
+	        int hours = Integer.parseInt(request.getParameter("hours"));
+	        int categoryId = Integer.parseInt(request.getParameter("categoryId"));
+
+	        // Validate input
+	        if (plan == null || date == null || time == null || 
+	            hours == 0 || serviceId == 0 || categoryId == 0) {
+	            System.out.println("Validation failed!");
+	            request.setAttribute("error", "Please fill in all required fields");
+	            request.getRequestDispatcher("/member/booking.jsp").forward(request, response);
+	            return;
+	        }
+	        
+            Boolean addedToCart = BookingModel.addToCart(userId, serviceId, plan, date, time, hours, categoryId);
+            System.out.println("Add to cart result: " + addedToCart);
+            
+            if(addedToCart != null && addedToCart) {
+                response.sendRedirect(request.getContextPath() + "/member/shoppingCart.jsp");
+                return;
+            } else {
+                request.setAttribute("error", "Failed to add to cart");
+                request.getRequestDispatcher("/member/booking.jsp").forward(request, response);
+            }
+	    } catch (Exception e) {
+	        System.out.println("Error in doPost: " + e.getMessage());
+	        e.printStackTrace();
+	    }
 	}
 
 }

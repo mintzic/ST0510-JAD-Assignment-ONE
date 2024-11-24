@@ -25,7 +25,7 @@
                 </p>
                 
                 <div class="space-y-4">
-                    <a href="myBookings.jsp" 
+                    <a href="bookingHistory.jsp" 
                        class="block px-8 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
                         View My Bookings
                     </a>

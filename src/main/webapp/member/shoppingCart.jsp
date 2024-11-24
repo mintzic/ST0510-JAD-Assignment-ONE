@@ -2,6 +2,7 @@
 <%@ page import="models.BookingModel"%>
 <%@ page import="models.ServiceModel"%>
 <%@ page import="java.util.*"%>
+<%@ page import="java.time.format.DateTimeFormatter"%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,21 +16,22 @@
     
     <%
         // Check if user is logged in
-        if (session.getAttribute("userId") == null) {
-            response.sendRedirect("login.jsp");
-            return;
-        }
+        //if (session.getAttribute("userId") == null) {
+            //response.sendRedirect("login.jsp");
+            //return;
+        //}
         
-        int userId = (int) session.getAttribute("userId");
+        //int userId = (int) session.getAttribute("userId");
+        int userId = 1;
         List<Map<String, Object>> cartItems = BookingModel.getCartItems(userId);
-        List<Map<String, Object>> recommendedServices = BookingModel.getRecommendedServices(userId);
-        double discount = BookingModel.calculateDiscount(cartItems);
+        //List<Map<String, Object>> recommendedServices = BookingModel.getRecommendedServices(userId);
         
         // Calculate totals
         double subtotal = 0;
         for (Map<String, Object> item : cartItems) {
             subtotal += ((Number) item.get("total_price")).doubleValue();
         }
+        double discount = BookingModel.calculateDiscount(cartItems);
         double discountAmount = subtotal * discount;
         double total = subtotal - discountAmount;
     %>
@@ -51,12 +53,24 @@
                     </div>
                 <% } else { %>
                     <div class="space-y-4">
-                        <% for (Map<String, Object> item : cartItems) { %>
+                        <% for (Map<String, Object> item : cartItems) { 
+                        	String serviceDate = null;
+                            String dateString = item.get("service_date").toString();
+                            java.time.LocalDateTime dateTime = java.time.LocalDateTime.parse(dateString);
+                            java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd h a");
+                            serviceDate = dateTime.format(formatter);
+
+                        %>
                             <div class="bg-white rounded-lg p-6 shadow-sm">
                                 <div class="flex justify-between items-start mb-4">
                                     <div>
-                                        <h3 class="text-xl font-bold"><%=item.get("service_name")%></h3>
+                                        <h3 class="text-xl font-bold"><%=item.get("name")%></h3>
                                         <p class="text-gray-600"><%=item.get("description")%></p>
+                                        <% if (item.get("special_requests") != null) { %>
+                                            <p class="text-sm text-gray-500 mt-2">
+                                                Special Requests: <%=item.get("special_requests")%>
+                                            </p>
+                                        <% } %>
                                     </div>
                                     <button onclick="removeItem(<%=item.get("booking_id")%>)" 
                                             class="text-red-500 hover:text-red-700">
@@ -66,15 +80,17 @@
                                 
                                 <div class="flex justify-between items-center">
                                     <div class="space-y-1">
-                                        <p>Date: <%=item.get("booking_date")%></p>
-                                        <p>Time: <%=item.get("booking_time")%></p>
-                                        <p>Hours: <%=item.get("hours")%></p>
-                                        <p>Frequency: <%=item.get("frequency")%></p>
+                                        <p>Date & Time: <%=serviceDate%></p>
+                                        <p>Hours: <%=item.get("hour")%></p>
+                                        <p>Plan: <%=item.get("plan_name")%></p>
                                     </div>
                                     <div class="text-right">
-                                        <p class="text-lg font-bold">$<%=item.get("total_price")%></p>
+                                        <p class="text-lg font-bold">$<%=String.format("%.2f", item.get("total_price"))%></p>
                                         <p class="text-sm text-gray-500">
-                                            ($<%=item.get("base_price")%> + $<%=item.get("additional_price")%>)
+                                            Rate: $<%=item.get("rate")%>/hr
+                                            <% if (!((Number) item.get("rate_modifier")).equals(1.0)) { %>
+                                                (<%=String.format("%.0f", (1 - ((Number) item.get("rate_modifier")).doubleValue()) * 100)%>% off)
+                                            <% } %>
                                         </p>
                                     </div>
                                 </div>
@@ -84,7 +100,7 @@
                 <% } %>
 
                 <!-- Recommended Services -->
-                <% if (!recommendedServices.isEmpty()) { %>
+<%--                 <% if (!recommendedServices.isEmpty()) { %>
                     <div class="mt-8">
                         <h2 class="text-2xl font-bold mb-4">Recommended Services</h2>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -104,11 +120,11 @@
                         </div>
                     </div>
                 <% } %>
-            </div>
+            </div> --%>
 
             <!-- Order Summary -->
             <div class="lg:col-span-1">
-                <div class="bg-white rounded-lg p-6 shadow-sm sticky top-4">
+                <div class="bg-white rounded-lg p-6 shadow-sm sticky top-4 mt-7">
                     <h2 class="text-2xl font-bold mb-6">Order Summary</h2>
                     
                     <div class="space-y-4">
@@ -131,10 +147,12 @@
                     </div>
 
                     <% if (!cartItems.isEmpty()) { %>
-                        <button onclick="checkout()" 
-                                class="w-full mt-6 px-6 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
-                            Proceed to Checkout
+                    <form action="${pageContext.request.contextPath}/member/bookingSuccess.jsp">
+                    	<button onclick="checkout()" 
+                            class="w-full mt-6 px-6 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
+                        	Proceed to Checkout
                         </button>
+                    </form>
                     <% } %>
                 </div>
             </div>
@@ -144,23 +162,29 @@
     <script>
         function removeItem(bookingId) {
             if (confirm('Are you sure you want to remove this item?')) {
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = 'removeFromCart.jsp';
-                
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'bookingId';
-                input.value = bookingId;
-                
-                form.appendChild(input);
-                document.body.appendChild(form);
-                form.submit();
+                fetch('${pageContext.request.contextPath}/RemoveFromCart', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'bookingId=' + bookingId
+                })
+                .then(response => {
+                    if (response.ok) {
+                        window.location.reload();
+                    } else {
+                        alert('Failed to remove item from cart');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while removing the item');
+                });
             }
         }
 
         function checkout() {
-            window.location.href = 'bookingConfirmation.jsp';
+            window.location.href = '${pageContext.request.contextPath}/member/checkout.jsp';
         }
     </script>
 </body>

@@ -1,9 +1,9 @@
 package models;
-
+import services.Database;
 import java.sql.*;
 import java.util.*;
 
-public class ServiceModel extends DatabaseModel {
+public class ServiceModel {
     private int serviceId;
     private String name;
     private String description;
@@ -60,11 +60,12 @@ public class ServiceModel extends DatabaseModel {
     
     public static List<Map<String, Object>> getServicesCategory(){
     	try {
-    		String sql = "SELECT DISTINCT c.* " + // Space after `c.*`
-    	             "FROM category c " +      // Space after `c`
-    	             "JOIN service s ON c.category_id = s.category_id"; // Proper spacing
-    		return query(sql); 		
-    	} catch (SQLException | ClassNotFoundException e) {
+    		System.out.println("im here");
+    		String sql = "SELECT DISTINCT c.* " + 
+    	             "FROM category c " +      
+    	             "JOIN service s ON c.category_id = s.category_id"; 
+    		return Database.query(sql); 		
+    	} catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
         }
@@ -75,8 +76,8 @@ public class ServiceModel extends DatabaseModel {
             String sql = "SELECT s.*, c.name as category_name " +
                         "FROM service s " +
                         "JOIN category c ON s.category_id = c.category_id ";
-            return query(sql);
-        } catch (SQLException | ClassNotFoundException e) {
+            return Database.query(sql);
+        } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
         }
@@ -88,8 +89,8 @@ public class ServiceModel extends DatabaseModel {
                         "FROM service s " +
                         "JOIN category c ON s.category_id = c.category_id " +
                         "WHERE s.category_id = ?";
-            return query(sql, categoryId);
-        } catch (SQLException | ClassNotFoundException e) {
+            return Database.query(sql, categoryId);
+        } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
         }
@@ -102,7 +103,7 @@ public class ServiceModel extends DatabaseModel {
                         "JOIN category c ON s.category_id = c.category_id " +
                         "WHERE s.service_id = ?";
                         
-            Map<String, Object> result = queryFirst(sql, serviceId);
+            Map<String, Object> result = Database.queryOne(sql, serviceId);
             
             if (result != null) {
 				ServiceModel service = new ServiceModel();
@@ -115,7 +116,7 @@ public class ServiceModel extends DatabaseModel {
 				
 				return service;
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return null;
@@ -124,12 +125,12 @@ public class ServiceModel extends DatabaseModel {
     public boolean create() {
         try {
             String sql = "INSERT INTO service (name, description, rate, category_id, status_id) VALUES (?, ?, ?, ?, ?)";
-            int id = executeInsert(sql, name, description, rate, categoryId, statusId);
+            int id = Database.insert(sql, name, description, rate, categoryId, statusId);
             if (id > 0) {
                 this.serviceId = id;
                 return true;
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
@@ -138,8 +139,8 @@ public class ServiceModel extends DatabaseModel {
     public boolean update() {
         try {
             String sql = "UPDATE service SET name=?, description=?, rate=?, category_id=?, status_id=?, updated_at=NOW() WHERE service_id=?";
-            return executeUpdate(sql, name, description, rate, categoryId, statusId, serviceId);
-        } catch (SQLException | ClassNotFoundException e) {
+            return Database.update(sql, name, description, rate, categoryId, statusId, serviceId);
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
