@@ -1,11 +1,14 @@
 package models;
 
+import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.HashMap;
 import java.util.Map;
 
-public class StatusModel extends DatabaseModel {
+import services.Database;
+
+public class StatusModel {
 	private int statusId;
 	private String statusName;
 
@@ -41,7 +44,7 @@ public class StatusModel extends DatabaseModel {
 			Map<Integer, Integer> outParams = new HashMap<>();
 			outParams.put(2, Types.INTEGER);
 
-			Map<Integer, Object> results = executeStoredProcedureWithOutput(procName, outParams, statusName);
+			Map<Integer, Object> results = Database.executeStoredProcedureWithOutput(procName, outParams, statusName);
 
 			Object result = results.get(2);
 
@@ -51,11 +54,9 @@ public class StatusModel extends DatabaseModel {
 			}
 
 			return null;
-		} catch (SQLException e) {
+		} catch (Exception e) {
 			e.printStackTrace();
-		} catch (ClassNotFoundException e) {
-			e.printStackTrace();
-		}
+		} 
 		return null;
 	}
 

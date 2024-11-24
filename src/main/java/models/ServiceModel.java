@@ -1,9 +1,9 @@
 package models;
-
+import services.Database;
 import java.sql.*;
 import java.util.*;
 
-public class ServiceModel extends DatabaseModel {
+public class ServiceModel {
     private int serviceId;
     private String name;
     private String description;
@@ -48,24 +48,24 @@ public class ServiceModel extends DatabaseModel {
     public void setStatusId(int statusId) { this.statusId = statusId; }
     
     // Database Operations
-    public static List<Map<String, Object>> getAllCategories() {
-        try {
-            String sql = "SELECT * FROM category";
-            return query(sql);
-        } catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
-            return new ArrayList<>();
-        }
-    }
+//    public static List<Map<String, Object>> getAllCategories() {
+//        try {
+//            String sql = "SELECT * FROM category";
+//            return query(sql);
+//        } catch (SQLException | ClassNotFoundException e) {
+//            e.printStackTrace();
+//            return new ArrayList<>();
+//        }
+//    }
     
     public static List<Map<String, Object>> getServicesCategory(){
     	try {
-    		String sql = "SELECT DISTINCT c.*"+
-    				"FROM category c" +
-    				"JOIN service s ON c.category_id = s.category_id";
-    		return query(sql);
-    		
-    	} catch (SQLException | ClassNotFoundException e) {
+    		System.out.println("im here");
+    		String sql = "SELECT DISTINCT c.* " + 
+    	             "FROM category c " +      
+    	             "JOIN service s ON c.category_id = s.category_id"; 
+    		return Database.query(sql); 		
+    	} catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
         }
@@ -76,8 +76,8 @@ public class ServiceModel extends DatabaseModel {
             String sql = "SELECT s.*, c.name as category_name " +
                         "FROM service s " +
                         "JOIN category c ON s.category_id = c.category_id ";
-            return query(sql);
-        } catch (SQLException | ClassNotFoundException e) {
+            return Database.query(sql);
+        } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
         }
@@ -89,22 +89,48 @@ public class ServiceModel extends DatabaseModel {
                         "FROM service s " +
                         "JOIN category c ON s.category_id = c.category_id " +
                         "WHERE s.category_id = ?";
-            return query(sql, categoryId);
-        } catch (SQLException | ClassNotFoundException e) {
+            return Database.query(sql, categoryId);
+        } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
         }
     }
     
+    public static ServiceModel getServiceById(int serviceId) {
+        try {
+            String sql = "SELECT s.*, c.name as category_name " +
+                        "FROM service s " +
+                        "JOIN category c ON s.category_id = c.category_id " +
+                        "WHERE s.service_id = ?";
+                        
+            Map<String, Object> result = Database.queryOne(sql, serviceId);
+            
+            if (result != null) {
+				ServiceModel service = new ServiceModel();
+				service.setServiceId((Integer) result.get("service_id"));
+				service.setDescription((String) result.get("description"));
+				service.setName((String) result.get("name"));
+				service.setRate((Double) result.get("rate"));
+				service.setCategoryId((Integer) result.get("category_id"));
+				service.setCategoryName((String) result.get("category_name"));
+				
+				return service;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+    
     public boolean create() {
         try {
             String sql = "INSERT INTO service (name, description, rate, category_id, status_id) VALUES (?, ?, ?, ?, ?)";
-            int id = executeInsert(sql, name, description, rate, categoryId, statusId);
+            int id = Database.insert(sql, name, description, rate, categoryId, statusId);
             if (id > 0) {
                 this.serviceId = id;
                 return true;
             }
-        } catch (SQLException | ClassNotFoundException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
@@ -113,8 +139,8 @@ public class ServiceModel extends DatabaseModel {
     public boolean update() {
         try {
             String sql = "UPDATE service SET name=?, description=?, rate=?, category_id=?, status_id=?, updated_at=NOW() WHERE service_id=?";
-            return executeUpdate(sql, name, description, rate, categoryId, statusId, serviceId);
-        } catch (SQLException | ClassNotFoundException e) {
+            return Database.update(sql, name, description, rate, categoryId, statusId, serviceId);
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
