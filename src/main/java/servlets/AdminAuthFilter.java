@@ -85,7 +85,7 @@ public class AdminAuthFilter extends HttpFilter implements Filter {
 			if (SessionModel.validate(sessionName)) {
 				return true;
 			}
-			// Invalid session, clear it
+			SessionModel.invalidate(sessionName);
 			session.invalidate();
 		}
 		return false;

@@ -172,6 +172,51 @@ public class UserModel {
         return success;
     }
 
+    public static boolean updatePassword(int userId, String newPassword) {
+        String hashedPassword = PasswordHasher.hashPassword(newPassword);
+        String sql = """
+                UPDATE users SET password = ?
+                WHERE user_id = ?;
+                """;
+
+        return Database.update(sql, hashedPassword, userId);
+    }
+
+    private static PermissionModel defaultPermissions(String role) {
+        switch (role) {
+            case "Admin":
+                return PermissionModel.create(true, true, true, true);
+            case "Staff":
+                return PermissionModel.create(false, true, true, false);
+            case "Customer":
+                return PermissionModel.create(false, true, false, false);
+            default:
+                return null;
+        }
+    }
+
+    public static List<Map<String, Object>> getUserRoles(int userId) {
+        String sql = """
+                SELECT r.* FROM roles r
+                JOIN user_roles_permissions urp ON r.role_id = urp.role_id
+                WHERE urp.user_id = ?
+                """;
+        return Database.query(sql, userId);
+    }
+
+    public static Boolean updateUserRoles(int userId, List<Integer> selectedRoles) {
+        for (Integer roleId : selectedRoles) {
+            String sql = "INSERT IGNORE INTO user_roles_permissions (user_id, role_id, permission_id) VALUES (?, ?, ?)";
+            int insertId = Database.insert(sql, userId, RoleModel.getById(roleId).getRoleId(),
+                    defaultPermissions(RoleModel.getById(roleId).getRoleName()).getPermissionId());
+
+            if (insertId == 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static List<Map<String, Object>> paginate(int currentPage, String searchTerm, String statusFilter,
             String sortBy, String sortOrder, int pageSize) {
         StringBuilder sqlBuilder = new StringBuilder();
