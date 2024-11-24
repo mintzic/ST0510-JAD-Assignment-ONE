@@ -1,6 +1,7 @@
 package models;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import services.Database;
@@ -59,6 +60,11 @@ public class AssetModel {
         String selectSql = "SELECT * FROM asset WHERE asset_id = ?";
         Map<String, Object> result = Database.queryOne(selectSql, assetId);
         return result != null ? ResultMapper(result) : null;
+    }
+
+    public static List<Map<String, Object>> getServiceAssetsList(int serviceId) {
+        String selectSql = "SELECT a.* FROM service_asset sa JOIN asset a ON sa.asset_id = a.asset_id WHERE sa.service_id = ?";
+        return Database.query(selectSql, serviceId);
     }
 
     public static AssetModel create(String assetUrl, String deleteHash, String altText) {
