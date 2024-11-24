@@ -19,27 +19,32 @@ public class FeedbackModel {
      */
     public static List<Map<String, Object>> getServicesNeedingFeedback(int userId) {
         try {
-            int profileId = UserModel.getProfileId(userId);
             String sql = """
-                SELECT b.booking_id, b.created_at, bd.service_date, 
-                       s.name as service_name, s.description,
-                       st.status_name
-                FROM booking b
+                SELECT DISTINCT
+                    b.booking_id,
+                    b.created_at,
+                    bd.service_date,
+                    s.name,
+                    s.description,
+                    st.status_name
+                FROM profile p
+                JOIN booking b ON p.profile_id = b.profile_id
                 JOIN booking_detail bd ON b.booking_id = bd.booking_id
                 JOIN service s ON bd.service_id = s.service_id
                 JOIN status st ON b.status_id = st.status_id
-                WHERE b.profile_id = ? 
-                AND st.status_name = 'Completed'
-                AND NOT EXISTS (
-                    SELECT 1 FROM feedback f 
-                    WHERE f.booking_id = b.booking_id
-                )
+                LEFT JOIN feedback f ON f.booking_id = b.booking_id
+                WHERE p.user_id = ?
+                    AND st.status_name = 'Completed'
+                    AND f.feedback_id IS NULL
                 ORDER BY bd.service_date DESC
                 LIMIT 5
                 """;
-            
-            return Database.query(sql, profileId);
+
+            List<Map<String, Object>> results = Database.query(sql, userId);
+            System.out.println("Services needing feedback for user " + userId + ": " + results.size());
+            return results;
         } catch (Exception e) {
+            System.out.println("Error getting services needing feedback for user " + userId);
             e.printStackTrace();
             return new ArrayList<>();
         }

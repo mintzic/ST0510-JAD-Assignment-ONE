@@ -13,13 +13,9 @@
         <!-- Left side with image -->
         <div class="hidden lg:flex lg:w-1/2 relative">
             <div class="absolute inset-0 bg-black/30"></div>
-            <img src="${pageContext.request.contextPath}/assets/images/design-bg.jpg" 
+            <img src="../assets/images_public/login.jpg" 
                  alt="Design Background" 
                  class="object-cover w-full h-full">
-            <div class="absolute inset-0 flex flex-col justify-center px-12">
-                <h1 class="text-5xl md:text-6xl font-bold text-white mb-4">Design with us</h1>
-                <p class="text-lg text-white/90">Create the perfect space with our professional cleaning services.</p>
-            </div>
         </div>
 
         <!-- Right side with form -->

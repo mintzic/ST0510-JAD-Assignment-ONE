@@ -23,6 +23,7 @@
         List<Map<String, Object>> communityReviews = new ArrayList<>();
         
         // Only get user-specific data if logged in
+        out.print("User"+ userId);
         if (userId != null) {
             servicesNeedingFeedback = FeedbackModel.getServicesNeedingFeedback(userId);
             userReviews = FeedbackModel.getUserReviews(userId);
@@ -30,7 +31,7 @@
         } else{
             communityReviews = FeedbackModel.getAllReviews();
         }
-        
+        out.print(servicesNeedingFeedback);
         String error = request.getParameter("error");
         String success = request.getParameter("success");
     %>
