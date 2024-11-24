@@ -125,15 +125,15 @@ public class Services extends HttpServlet {
 		String newStatusName = request.getParameter("newStatusName");
 
 		// Log the received values for debugging
-		System.out.println("Id: " + id);
-		System.out.println("Name: " + name);
-		System.out.println("Rate: " + rate);
-		System.out.println("Category: " + categoryName);
-		System.out.println("Description: " + description);
-		System.out.println("Status: " + statusName);
-		System.out.println("New Category Name: " + newCategoryName);
-		System.out.println("New Category Type: " + newCategoryType);
-		System.out.println("New Status Name: " + newStatusName);
+		// System.out.println("Id: " + id);
+		// System.out.println("Name: " + name);
+		// System.out.println("Rate: " + rate);
+		// System.out.println("Category: " + categoryName);
+		// System.out.println("Description: " + description);
+		// System.out.println("Status: " + statusName);
+		// System.out.println("New Category Name: " + newCategoryName);
+		// System.out.println("New Category Type: " + newCategoryType);
+		// System.out.println("New Status Name: " + newStatusName);
 
 		// Check if status is provided or use the new one
 		if (statusName == null || statusName.isEmpty()) {
@@ -160,8 +160,8 @@ public class Services extends HttpServlet {
 			}
 		}
 
-		boolean updated = ServiceModel.update(Integer.parseInt(id), name, Double.parseDouble(rate), description,
-				statusName, categoryName, newCategoryType);
+		boolean updated = ServiceModel.updateWithTransaction(Integer.parseInt(id), name, Double.parseDouble(rate),
+				description, statusName, categoryName, newCategoryType);
 
 		Collection<Part> parts = request.getParts();
 		for (Part part : parts) {
@@ -221,9 +221,8 @@ public class Services extends HttpServlet {
 		}
 
 		// Create the ServiceModel
-		ServiceModel service = ServiceModel.create(name, Double.parseDouble(rate), description, statusName,
-				categoryName, newCategoryType);
-
+		ServiceModel service = ServiceModel.createWithTransaction(name, Double.parseDouble(rate), description,
+				statusName, categoryName, newCategoryType);
 		// If service creation is successful, redirect to the dashboard page
 		if (service != null) {
 			// System.out.println(request.getParts());
@@ -234,7 +233,6 @@ public class Services extends HttpServlet {
 					processImageUpload(part, service.getServiceId());
 				}
 			}
-
 			// AJAX Redirect
 			response.setContentType("application/json");
 			response.getWriter().write("{\"success\": true, \"redirect\": \"" + request.getContextPath()
@@ -278,14 +276,10 @@ public class Services extends HttpServlet {
 	private void deleteService(HttpServletRequest request, HttpServletResponse response, String id)
 			throws SQLException, IOException {
 		// Get all assets to delete from Imgur
-		List<Map<String, Object>> assets = Database.query("SELECT a.* FROM service_asset sa "
-				+ "JOIN asset a ON sa.asset_id = a.asset_id " + "WHERE sa.service_id = ?", id);
-
-		// Delete service_asset links
-		Database.delete("DELETE FROM service_asset WHERE service_id = ?", id);
+		List<Map<String, Object>> assets = AssetModel.getServiceAssetsList(Integer.parseInt(id));
 
 		// Delete the service
-		boolean deleted = Database.delete("DELETE FROM service WHERE service_id = ?", id);
+		boolean deleted = ServiceModel.delete(Integer.parseInt(id));
 
 		if (deleted) {
 			// Try to delete images from Imgur in background
@@ -300,10 +294,15 @@ public class Services extends HttpServlet {
 				}
 			}
 
-			// AJAX Redirect
-			response.setContentType("application/json");
-			response.getWriter().write("{\"success\": true, \"redirect\": \"" + request.getContextPath()
-					+ "/admin/dashboard.jsp?page=services&message=Image deleted successfully\"}");
+			if (request.getContentType() != null && request.getContentType().equals("application/json")) {
+				// AJAX Redirect
+				response.setContentType("application/json");
+				response.getWriter().write("{\"success\": true, \"redirect\": \"" + request.getContextPath()
+						+ "/admin/dashboard.jsp?page=services&message=Service deleted successfully\"}");
+			} else {
+				response.sendRedirect(request.getContextPath()
+						+ "/admin/dashboard.jsp?page=services&message=Service deleted successfully");
+			}
 		} else {
 			response.setContentType("application/json");
 			response.getWriter().write("{\"success\": false, \"error\": \"Failed to delete image\"}");
@@ -313,17 +312,13 @@ public class Services extends HttpServlet {
 	private void deleteAsset(HttpServletRequest request, HttpServletResponse response)
 			throws SQLException, IOException {
 		String assetId = request.getParameter("assetId");
-
-		Map<String, Object> asset = Database.queryOne("SELECT * FROM asset WHERE asset_id = ?", assetId);
+		AssetModel asset = AssetModel.getById(Integer.parseInt(assetId));
 
 		if (asset != null) {
-			String deleteHash = (String) asset.get("delete_hash");
+			String deleteHash = asset.getDeleteHash();
 
-			// Delete from database first
-			Database.delete("DELETE FROM service_asset WHERE asset_id = ?", assetId);
-			Database.delete("DELETE FROM asset WHERE asset_id = ?", assetId);
+			AssetModel.delete(Integer.parseInt(assetId));
 
-			// Try to delete from Imgur
 			if (deleteHash != null && !deleteHash.isEmpty()) {
 				try {
 					ImageUploadService.deleteImage(deleteHash);
