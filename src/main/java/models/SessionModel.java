@@ -122,12 +122,18 @@ public class SessionModel {
         return Database.update(sql, statusId, sessionId);
     }
 
-    public static int clearExpired() {
-        int ActiveStatusId = StatusModel.create("Active").getStatusId();
-        int InactiveStatusId = StatusModel.create("Inactive").getStatusId();
-        String sql = "UPDATE sessions SET status_id = ? WHERE status_id = ? AND created_at < NOW() - INTERVAL '24' HOUR";
+    public static boolean invalidate(String sessionName) {
+        Integer statusId = StatusModel.create("Inactive").getStatusId();
+        String sql = "UPDATE sessions SET status_id = ? WHERE session_name = ?";
 
-        return Database.updateWithOutput(sql, InactiveStatusId, ActiveStatusId);
+        return Database.update(sql, statusId, sessionName);
+    }
+
+    public static int clearExpired() {
+        int InactiveStatusId = StatusModel.create("Inactive").getStatusId();
+        String sql = "DELETE FROM sessions WHERE status_id = ? AND created_at < NOW() - INTERVAL '24' HOUR";
+
+        return Database.updateWithOutput(sql, InactiveStatusId);
     }
 
     public static List<Map<String, Object>> paginate(int currentPage, String searchTerm, int pageSize) {
