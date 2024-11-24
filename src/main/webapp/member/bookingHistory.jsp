@@ -17,6 +17,9 @@
         List<Map<String, Object>> allBookings = BookingModel.getAllBookings(1);
         List<Map<String, Object>> upcomingBookings = new ArrayList<>();
         List<Map<String, Object>> completedBookings = new ArrayList<>();
+	    // Handle form submission
+	    String successMessage = request.getParameter("success");
+	    String errorMessage = request.getParameter("error");
         
         for (Map<String, Object> booking : allBookings) {
             String statusName = (String) booking.get("status_name");
@@ -29,6 +32,16 @@
     %>
 
     <main class="container mx-auto px-4 py-8">
+            <% if (errorMessage != null && !errorMessage.isEmpty()) { %>
+                <div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-600">
+                    <%= errorMessage %>
+                </div>
+            <% } %>
+            <% if (successMessage != null && !successMessage.isEmpty()) { %>
+                <div class="mb-6 p-4 rounded-lg bg-green-50 border border-emerald-200 text-emerald-600">
+                    <%= successMessage %>
+                </div>
+            <% } %>
         <h1 class="text-3xl font-bold mb-8">My Bookings</h1>
 
         <!-- Upcoming Bookings Section -->

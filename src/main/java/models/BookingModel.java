@@ -272,31 +272,13 @@ public class BookingModel {
     }
 
     // Remove from cart function
-    public static boolean removeFromCart(int bookingId, int userId) {
-        try {
-            // First verify this booking belongs to the user and is In_Cart
-            String checkSql = "SELECT COUNT(*) as count FROM booking " +
-                            "WHERE booking_id = ? AND user_id = ? AND status_id = ?";
-            
-            StatusModel statusModel = new StatusModel();
-            int cartStatusId = statusModel.getByName("In_Cart");
-            
-            Map<String, Object> result = queryFirst(checkSql, bookingId, userId, cartStatusId);
-            
-            if (result == null || ((Number) result.get("count")).intValue() == 0) {
-                return false;
-            }
-
-            // If verified, proceed with deletion
-            String sql = "DELETE FROM booking WHERE booking_id = ? AND user_id = ? AND status_id = ?";
-            return executeDelete(sql, bookingId, userId, cartStatusId);
-            
-        } catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
-        }
-        return false;
+    public static boolean removeFromCart(int userId, int bookingId) {
+    	int profileId = UserModel.getProfileId(userId);
+        String sql = "DELETE FROM booking WHERE profile_id = ? AND booking_id = ?";
+        return Database.delete(sql, profileId, bookingId);
     }
-
+    
+    
     public static List<Map<String, Object>> getCartItems(int userId) {
         try {
             String sql = "SELECT b.booking_id, b.booking_reference, b.created_at, " +

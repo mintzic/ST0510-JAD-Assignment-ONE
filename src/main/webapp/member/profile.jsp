@@ -34,6 +34,9 @@
 	    String firstName = (String) profile.get("first_name");
 	    String lastName = (String) profile.get("last_name");
 	    String phone = (String) profile.get("contact_value");
+	    if(phone == null){
+	    	phone = "Not provided";
+	    }
 	    String addressLine1 = (String) profile.get("address_line1");
 	    String addressLine2 = (String) profile.get("address_line2");
 	    String postalCode = (String) profile.get("postal_code");
@@ -170,7 +173,7 @@
                 <div class="mt-12 pt-6 border-t">
                     <h2 class="text-xl font-bold text-gray-800 mb-4">Delete Account</h2>
                     <p class="text-gray-600 mb-4">Once you delete your account, there is no going back. Please be certain.</p>
-						<form action="${pageContext.request.contextPath}/DeleteProfile" method="post" onsubmit="return confirmDelete()">
+						<form action="${pageContext.request.contextPath}/DeleteProfile?action=delete" method="post" onsubmit="return confirmDelete()">
 						    <input type="hidden" name="action" value="delete">
 						    <button type="submit" 
 						            class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
