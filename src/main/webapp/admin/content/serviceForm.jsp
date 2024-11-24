@@ -1,15 +1,15 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 <%@ page import="java.util.*"%>
-<%@ page import="models.CategoryModel" %>
-<%@ page import="models.StatusModel" %>
+<%@ page import="models.CategoryModel"%>
+<%@ page import="models.StatusModel"%>
 
 <%
 Map<String, Object> service = (Map<String, Object>) request.getAttribute("service");
 List<Map<String, Object>> assets = (List<Map<String, Object>>) request.getAttribute("assets");
 List<Map<String, Object>> categories = (List<Map<String, Object>>) request.getAttribute("categories");
 List<Map<String, Object>> statuses = (List<Map<String, Object>>) request.getAttribute("statuses");
-boolean isNew = service == null;
+boolean isNew = services == null;
 
 if (service == null) {
 	service = new HashMap<>();
@@ -422,57 +422,6 @@ function refreshPreviewGrid() {
     lucide.createIcons();
 }
 
-async function uploadImages(serviceId) {
-    const uploadPromises = [];
-    let hasErrors = false;
-
-    for (let i = 0; i < selectedImages.length; i++) {
-        const image = selectedImages[i];
-        if (image.status === 'complete') continue;
-
-        image.status = 'uploading';
-        refreshPreviewGrid();
-
-        const promise = uploadSingleImage(image, serviceId)
-            .then(result => {
-                image.status = 'complete';
-                image.response = result;
-            })
-            .catch(error => {
-                hasErrors = true;
-                image.status = 'error';
-                image.error = error;
-                console.error('Upload error:', error);
-            })
-            .finally(() => {
-                refreshPreviewGrid();
-            });
-
-        uploadPromises.push(promise);
-    }
-
-    await Promise.all(uploadPromises);
-    return !hasErrors;
-}
-
-async function uploadSingleImage(image, serviceId) {
-    const formData = new FormData();
-    formData.append('image', image.file);
-    formData.append('serviceId', serviceId);
-
-    const response = await fetch('${pageContext.request.contextPath}/image-upload', {
-        method: 'POST',
-        body: formData
-    });
-
-    if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText);
-    }
-
-    return await response.json();
-}
-
 function showError(message) {
     // You can implement your preferred error display method here
     console.error(message);
@@ -508,7 +457,6 @@ document.getElementById('serviceForm').addEventListener('submit', async function
     const form = e.target;
     const formData = new FormData(form);
 
-	<% System.out.println(isNew ? "create" : "update"); %>
 	formData.append('action', "<%=isNew ? "create" : "update"%>");
 
     // Include dynamically added fields
@@ -527,8 +475,11 @@ document.getElementById('serviceForm').addEventListener('submit', async function
         formData.append('images', file);
     }
 
+	const url = `${pageContext.request.contextPath}` + '/services';
+	console.log(url);
+
     try {
-        const response = await fetch('../services', {
+        const response = await fetch(`${pageContext.request.contextPath}/services`, {
             method: 'POST',
             body: formData,
         });
