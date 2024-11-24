@@ -256,7 +256,20 @@ public class UserModel {
 
         try {
             Map<String, Object> result = Database.queryOne(sql, userId);
-            return result != null ? result : new HashMap<>();
+            if (result == null) {
+                result = new HashMap<>();
+            }
+
+            // Ensure all expected fields exist with default values if null
+            String[] fields = {"username", "email", "first_name", "last_name", "phone",
+                              "address_line1", "address_line2", "postal_code", "city", "country"};
+            for (String field : fields) {
+                if (!result.containsKey(field) || result.get(field) == null) {
+                    result.put(field, "Not provided");
+                }
+            }
+
+            return result;
         } catch (Exception e) {
             e.printStackTrace();
             return new HashMap<>();
@@ -310,11 +323,17 @@ public class UserModel {
             Map<String, Object> phoneContact = Database.queryOne(phoneCheckSql, profileId);
 
             if (phoneContact != null) {
-                // Update existing phone
-                String updatePhoneSql = "UPDATE contact SET contact_value = ? WHERE contact_id = ?";
-                Database.update(updatePhoneSql, phone, phoneContact.get("contact_id"));
-            } else {
-                // Insert new phone
+                if (phone == null) {
+                    // Delete phone if new value is null
+                    String deletePhoneSql = "DELETE FROM contact WHERE contact_id = ?";
+                    Database.delete(deletePhoneSql, phoneContact.get("contact_id"));
+                } else {
+                    // Update existing phone
+                    String updatePhoneSql = "UPDATE contact SET contact_value = ? WHERE contact_id = ?";
+                    Database.update(updatePhoneSql, phone, phoneContact.get("contact_id"));
+                }
+            } else if (phone != null) {
+                // Insert new phone only if value is not null
                 String getPhoneTypeIdSql = "SELECT content_type_id FROM content_type WHERE content_type_name = 'Phone'";
                 Map<String, Object> phoneType = Database.queryOne(getPhoneTypeIdSql);
                 if (phoneType != null) {
@@ -386,6 +405,8 @@ public class UserModel {
             return false;
         }
     }
+    
+    
     
     /**
      * Register a new user with complete profile

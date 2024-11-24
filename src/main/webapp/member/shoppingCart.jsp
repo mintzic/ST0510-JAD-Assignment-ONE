@@ -8,10 +8,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cart - JanitorPro</title>
+    <title>Shopping Cart - JanitorPro</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
 </head>
-<body class="bg-gray-50">
+<body class="bg-yellow-50">
     <%@ include file="../common/navigation_public.jsp" %>
     
     <%
@@ -22,7 +22,6 @@
         }
         
         List<Map<String, Object>> cartItems = BookingModel.getCartItems(userId);
-        //List<Map<String, Object>> recommendedServices = BookingModel.getRecommendedServices(userId);
         
         // Calculate totals
         double subtotal = 0;
@@ -34,124 +33,128 @@
         double total = subtotal - discountAmount;
     %>
 
-    <main class="container mx-auto px-4 py-8">
-        <h1 class="text-3xl font-bold mb-8">Your Cart</h1>
+    <main class="container mx-auto px-4 py-20">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">Your Cart</h1>
+            <p class="text-lg text-gray-600">Review your selected services</p>
+        </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Cart Items -->
+            <!-- Cart Items Column -->
             <div class="lg:col-span-2">
                 <% if (cartItems.isEmpty()) { %>
-                    <div class="bg-white rounded-lg p-8 text-center">
-                        <h2 class="text-2xl font-bold mb-4">Your cart is empty</h2>
-                        <p class="text-gray-600 mb-6">Browse our services and add some to your cart!</p>
+                    <div class="bg-white rounded-lg p-12 text-center shadow-sm">
+                        <div class="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <svg class="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                      d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-4">Your cart is empty</h2>
+                        <p class="text-gray-600 mb-8">Browse our services and add some to your cart!</p>
                         <a href="${pageContext.request.contextPath}/public/services.jsp" 
-                           class="inline-block px-6 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
+                           class="inline-block px-8 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
                             View Services
                         </a>
                     </div>
                 <% } else { %>
-                    <div class="space-y-4">
+                    <div class="space-y-6">
                         <% for (Map<String, Object> item : cartItems) { 
-                        	String serviceDate = null;
-                            String dateString = item.get("service_date").toString();
-                            java.time.LocalDateTime dateTime = java.time.LocalDateTime.parse(dateString);
-                            java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd h a");
+                            String serviceDate = null;
+                            java.time.LocalDateTime dateTime = java.time.LocalDateTime.parse(item.get("service_date").toString());
+                            java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("MMMM d, yyyy h:mm a");
                             serviceDate = dateTime.format(formatter);
-
                         %>
-                            <div class="bg-white rounded-lg p-6 shadow-sm">
-                                <div class="flex justify-between items-start mb-4">
+                            <div class="bg-white rounded-lg p-6 shadow-sm hover:shadow-md transition-shadow">
+                                <div class="flex justify-between items-start mb-6">
                                     <div>
-                                        <h3 class="text-xl font-bold"><%=item.get("name")%></h3>
+                                        <h3 class="text-xl font-bold text-gray-800 mb-2"><%=item.get("name")%></h3>
                                         <p class="text-gray-600"><%=item.get("description")%></p>
-                                        <% if (item.get("special_requests") != null) { %>
-                                            <p class="text-sm text-gray-500 mt-2">
-                                                Special Requests: <%=item.get("special_requests")%>
-                                            </p>
-                                        <% } %>
                                     </div>
                                     <button onclick="removeItem(<%=item.get("booking_id")%>)" 
-                                            class="text-red-500 hover:text-red-700">
-                                        Remove
+                                            class="text-red-600 hover:text-red-800 transition-colors">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
                                     </button>
                                 </div>
                                 
-                                <div class="flex justify-between items-center">
-                                    <div class="space-y-1">
-                                        <p>Date & Time: <%=serviceDate%></p>
-                                        <p>Hours: <%=item.get("hour")%></p>
-                                        <p>Plan: <%=item.get("plan_name")%></p>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
+                                    <div>
+                                        <p class="text-sm text-gray-500 mb-1">Date & Time</p>
+                                        <p class="font-medium text-gray-800"><%=serviceDate%></p>
                                     </div>
-                                    <div class="text-right">
-                                        <p class="text-lg font-bold">$<%=String.format("%.2f", item.get("total_price"))%></p>
+                                    <div>
+                                        <p class="text-sm text-gray-500 mb-1">Duration</p>
+                                        <p class="font-medium text-gray-800"><%=item.get("hour")%> hours</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-500 mb-1">Service Plan</p>
+                                        <p class="font-medium text-gray-800"><%=item.get("plan_name")%></p>
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-between items-end pt-4 border-t">
+                                    <div>
                                         <p class="text-sm text-gray-500">
                                             Rate: $<%=item.get("rate")%>/hr
                                             <% if (!((Number) item.get("rate_modifier")).equals(1.0)) { %>
-                                                (<%=String.format("%.0f", (1 - ((Number) item.get("rate_modifier")).doubleValue()) * 100)%>% off)
+                                                <span class="text-green-600 ml-2">
+                                                    <%=String.format("%.0f", (1 - ((Number) item.get("rate_modifier")).doubleValue()) * 100)%>% off
+                                                </span>
                                             <% } %>
                                         </p>
                                     </div>
+                                    <p class="text-xl font-bold text-gray-800">
+                                        $<%=String.format("%.2f", item.get("total_price"))%>
+                                    </p>
                                 </div>
                             </div>
                         <% } %>
                     </div>
                 <% } %>
+            </div>
 
-                <!-- Recommended Services -->
-<%--                 <% if (!recommendedServices.isEmpty()) { %>
-                    <div class="mt-8">
-                        <h2 class="text-2xl font-bold mb-4">Recommended Services</h2>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <% for (Map<String, Object> service : recommendedServices) { %>
-                                <div class="bg-white rounded-lg p-6 shadow-sm">
-                                    <h3 class="text-lg font-bold mb-2"><%=service.get("name")%></h3>
-                                    <p class="text-gray-600 mb-4"><%=service.get("description")%></p>
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-green-500 font-bold">$<%=service.get("rate")%>/hr</span>
-                                        <a href="booking.jsp?serviceId=<%=service.get("service_id")%>" 
-                                           class="px-4 py-2 bg-yellow-400 text-black rounded-full hover:bg-yellow-500 transition-colors">
-                                            Book Now
-                                        </a>
-                                    </div>
-                                </div>
-                            <% } %>
-                        </div>
-                    </div>
-                <% } %>
-            </div> --%>
-
-            <!-- Order Summary -->
+            <!-- Order Summary Column -->
             <div class="lg:col-span-1">
-                <div class="bg-white rounded-lg p-6 shadow-sm sticky top-4 mt-7">
-                    <h2 class="text-2xl font-bold mb-6">Order Summary</h2>
+                <div class="bg-white rounded-lg shadow-sm sticky top-8">
+                    <div class="p-6 border-b">
+                        <h2 class="text-2xl font-bold text-gray-800">Order Summary</h2>
+                    </div>
                     
-                    <div class="space-y-4">
-                        <div class="flex justify-between">
+                    <div class="p-6 space-y-4">
+                        <div class="flex justify-between text-gray-600">
                             <span>Subtotal</span>
                             <span>$<%=String.format("%.2f", subtotal)%></span>
                         </div>
                         
                         <% if (discount > 0) { %>
-                            <div class="flex justify-between text-green-500">
+                            <div class="flex justify-between text-green-600">
                                 <span>Discount (<%=String.format("%.0f", discount * 100)%>%)</span>
                                 <span>-$<%=String.format("%.2f", discountAmount)%></span>
                             </div>
                         <% } %>
                         
-                        <div class="flex justify-between font-bold text-lg pt-4 border-t">
+                        <div class="flex justify-between text-xl font-bold text-gray-800 pt-4 border-t">
                             <span>Total</span>
                             <span>$<%=String.format("%.2f", total)%></span>
                         </div>
-                    </div>
 
-                    <% if (!cartItems.isEmpty()) { %>
-                    <form action="${pageContext.request.contextPath}/member/bookingSuccess.jsp">
-                    	<button onclick="checkout()" 
-                            class="w-full mt-6 px-6 py-3 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
-                        	Proceed to Checkout
-                        </button>
-                    </form>
-                    <% } %>
+                        <% if (!cartItems.isEmpty()) { %>
+                            <form action="${pageContext.request.contextPath}/member/bookingSuccess.jsp" class="pt-6">
+                                <button onclick="checkout()" 
+                                        class="w-full px-8 py-4 bg-yellow-400 text-black font-bold rounded-full hover:bg-yellow-500 transition-colors">
+                                    Proceed to Checkout
+                                </button>
+                            </form>
+                            
+                            <a href="${pageContext.request.contextPath}/public/services.jsp" 
+                               class="block text-center mt-4 text-gray-600 hover:text-gray-800 transition-colors">
+                                Continue Shopping
+                            </a>
+                        <% } %>
+                    </div>
                 </div>
             </div>
         </div>
