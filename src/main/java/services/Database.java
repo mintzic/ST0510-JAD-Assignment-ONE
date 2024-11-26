@@ -141,26 +141,6 @@ public class Database {
 			return pstmt.executeUpdate() > 0;
 		}
 	}
-	
-	public static Integer insertInTransaction(String sql, Object... params) throws SQLException {
-		Connection conn = currentTransaction.get();
-		if (conn == null) {
-			throw new SQLException("No active transaction");
-		}
-
-		try (PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-			setParameters(pstmt, params);
-			int affectedRows = pstmt.executeUpdate();
-
-			if (affectedRows > 0) {
-				ResultSet rs = pstmt.getGeneratedKeys();
-				if (rs.next()) {
-					return rs.getInt(1);
-				}
-			}
-		}
-		return null;
-	}
 
 	public static Integer insertInTransaction(String sql, Object... params) throws SQLException {
 		Connection conn = currentTransaction.get();
@@ -438,20 +418,20 @@ public class Database {
 		}
 
 		return switch (type.getName()) {
-			case "java.lang.String" -> Types.VARCHAR;
-			case "java.lang.Integer" -> Types.INTEGER;
-			case "java.lang.Long" -> Types.BIGINT;
-			case "java.lang.Double" -> Types.DOUBLE;
-			case "java.lang.Boolean" -> Types.BOOLEAN;
-			case "java.util.Date" -> Types.DATE;
-			case "java.time.LocalDateTime" -> Types.TIMESTAMP;
-			case "java.sql.Time" -> Types.TIME;
-			case "java.math.BigDecimal" -> Types.DECIMAL;
-			case "java.sql.Blob" -> Types.BLOB;
-			case "java.sql.Clob" -> Types.CLOB;
-			case "java.sql.Array" -> Types.ARRAY;
-			case "java.util.UUID" -> Types.OTHER;
-			default -> Types.OTHER;
+		case "java.lang.String" -> Types.VARCHAR;
+		case "java.lang.Integer" -> Types.INTEGER;
+		case "java.lang.Long" -> Types.BIGINT;
+		case "java.lang.Double" -> Types.DOUBLE;
+		case "java.lang.Boolean" -> Types.BOOLEAN;
+		case "java.util.Date" -> Types.DATE;
+		case "java.time.LocalDateTime" -> Types.TIMESTAMP;
+		case "java.sql.Time" -> Types.TIME;
+		case "java.math.BigDecimal" -> Types.DECIMAL;
+		case "java.sql.Blob" -> Types.BLOB;
+		case "java.sql.Clob" -> Types.CLOB;
+		case "java.sql.Array" -> Types.ARRAY;
+		case "java.util.UUID" -> Types.OTHER;
+		default -> Types.OTHER;
 		};
 	}
 }
