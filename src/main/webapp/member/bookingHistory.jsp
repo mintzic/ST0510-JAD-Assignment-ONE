@@ -14,7 +14,7 @@
     <%@ include file="../common/navigation_public.jsp" %>
 
     <%
-        List<Map<String, Object>> allBookings = BookingModel.getAllBookings(1);
+        List<Map<String, Object>> allBookings = BookingModel.getAllBookings(userId);
         List<Map<String, Object>> upcomingBookings = new ArrayList<>();
         List<Map<String, Object>> completedBookings = new ArrayList<>();
 	    // Handle form submission

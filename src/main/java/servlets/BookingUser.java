@@ -41,7 +41,8 @@ public class BookingUser extends HttpServlet {
 	 */
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 	    try {    
-	        int userId = 1;
+	        HttpSession session = request.getSession();
+	        Integer userId = (Integer) session.getAttribute("userId");
 	        int serviceId = Integer.parseInt(request.getParameter("serviceId"));
 	        String plan = request.getParameter("service_type");
 	        Date date = java.sql.Date.valueOf(request.getParameter("date"));
