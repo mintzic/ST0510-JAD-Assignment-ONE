@@ -48,11 +48,11 @@ boolean expandServiceMenu = activePage.equals("services") || (activePage.equals(
 						class="flex items-center space-x-2 py-2 px-4 rounded transition duration-200 <%=activePage.equals("members") ? "bg-gray-700" : "hover:bg-gray-700"%>">
 						<i data-lucide="user" class="w-4 h-4"></i> <span>Members</span>
 					</a>
-					<a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=staff"
+					<%-- <a href="${pageContext.request.contextPath}/admin/dashboard.jsp?page=staff"
 						onclick="loadContent('${pageContext.request.contextPath}/admin-dashboard/members'); return false;"
 						class="flex items-center space-x-2 py-2 px-4 rounded transition duration-200 <%=activePage.equals("staff") ? "bg-gray-700" : "hover:bg-gray-700"%>">
 						<i data-lucide="user" class="w-4 h-4"></i> <span>Staff</span>
-					</a>
+					</a> --%>
 				</div>
 			</div>
 
