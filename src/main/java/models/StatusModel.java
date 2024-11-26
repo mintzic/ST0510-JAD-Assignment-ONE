@@ -75,16 +75,12 @@ public class StatusModel {
 		}
 
 		StringBuilder sqlBuilder = new StringBuilder();
-		sqlBuilder.append("SELECT st.* FROM status st ")
-				.append("JOIN users u ON u.status_id = st.status_id ")
+		sqlBuilder.append("SELECT DISTINCT st.* FROM status st ").append("JOIN users u ON u.status_id = st.status_id ")
 				.append("JOIN user_roles_permissions urp ON urp.user_id = u.user_id ")
-				.append("JOIN roles r ON r.role_id = urp.role_id ")
-				.append("WHERE role_name IN (");
+				.append("JOIN roles r ON r.role_id = urp.role_id ").append("WHERE role_name IN (");
 
 		String placeholders = String.join(",", Collections.nCopies(roleNames.size(), "?"));
-		sqlBuilder.append(placeholders)
-				.append(") ")
-				.append("ORDER BY status_id");
+		sqlBuilder.append(placeholders).append(") ").append("ORDER BY status_id");
 
 		return Database.query(sqlBuilder.toString(), roleNames.toArray());
 	}
